@@ -1,9 +1,9 @@
 import 'dart:io';
-import 'package:ecoplat/features/customer_features/stores/models/store.dart';
 import 'package:ecoplat/services/stores_service.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
-import '../../../auth/state/profile_store_state.dart';
+import '../state/profile_store_state.dart';
+import '../models/store_address.dart';
 
 class StoreProfileController extends StateNotifier<StoreProfileState> {
   final StoreService _storeService;

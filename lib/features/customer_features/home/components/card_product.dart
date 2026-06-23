@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
 import '../../../store_features/products/models/product.dart';
 import '../../addToOrder/views/add_to_order_screen.dart';
-import '../../storedetails/views/details_screen.dart';
+import '../../products/views/details_screen.dart';
 
 class ProductCard extends ConsumerWidget {
   final Product product;

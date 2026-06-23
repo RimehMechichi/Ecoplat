@@ -1,14 +1,16 @@
-// lib/features/auth/views/sign_up_screen.dart
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import '../../Welcome_main/main_screen.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:ecoplat/core/core.dart';
 
-import 'package:ecoplat/features/Welcome_main/main_screen.dart';
-import 'package:ecoplat/features/auth/components/sign_up_form.dart';
+import '../../../../components/buttons/socal_button.dart';
+import '../../../../components/welcome_text.dart';
+
+import '../../../core/core.dart';
+import '../components/sign_up_form.dart';
 
 class SignUpScreen extends ConsumerWidget {
   const SignUpScreen({super.key});
@@ -17,25 +19,24 @@ class SignUpScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final controller = ref.watch(signInControllerProvider);
 
-    // Auto-navigate to main if already authenticated
     if (controller.authResponse != null) {
       ref.invalidate(signInControllerProvider);
 
       Future.microtask(() {
-        if (context.mounted) {
-          ref.read(navIndexProvider.notifier).state = 0;
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const MainScreen()),
-          );
-        }
+        ref.read(navIndexProvider.notifier).state = 0;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const MainScreen()),
+        );
       });
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppStrings.signUp),
-        centerTitle: true,
+        title: Text(
+          AppStrings.signUp,
+          style: AppTextStyles.headline6,
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -57,9 +58,8 @@ class SignUpScreen extends ConsumerWidget {
                   text: AppStrings.signUpDescription,
                 ),
 
-                // Sign Up Form
                 const SignUpForm(),
-                const SizedBox(height: AppDimensions.paddingL),
+                const SizedBox(height: AppDimensions.paddingM),
 
                 Center(
                   child: Text.rich(
@@ -88,16 +88,23 @@ class SignUpScreen extends ConsumerWidget {
                   ),
                 ),
 
-                const SizedBox(height: AppDimensions.paddingL),
-
+                const SizedBox(height: AppDimensions.paddingM),
                 if (Platform.isIOS)
                   SocalButton(
                     press: () async {
                       await ref
                           .read(signInControllerProvider.notifier)
                           .signInWithApple();
-                      if (controller.errorMessage != null && context.mounted) {
-                        SnackbarService.showError(context, controller.errorMessage!);
+                      if (controller.errorMessage != null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              controller.errorMessage!,
+                              style: TextStyle(color: AppColors.surface),
+                            ),
+                            backgroundColor: AppColors.error,
+                          ),
+                        );
                       }
                     },
                     text: AppStrings.signUpWithApple,
@@ -105,15 +112,21 @@ class SignUpScreen extends ConsumerWidget {
                     icon: SvgPicture.asset('assets/icons/apple.svg'),
                   ),
 
-                if (Platform.isIOS) const SizedBox(height: AppDimensions.paddingM),
+                if (Platform.isIOS)
+                  const SizedBox(height: AppDimensions.paddingL),
 
                 SocalButton(
                   press: () async {
                     await ref
                         .read(signInControllerProvider.notifier)
                         .signInWithGoogle();
-                    if (controller.errorMessage != null && context.mounted) {
-                      SnackbarService.showError(context, controller.errorMessage!);
+                    if (controller.errorMessage != null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(controller.errorMessage!),
+                          backgroundColor: AppColors.error,
+                        ),
+                      );
                     }
                   },
                   text: AppStrings.signUpWithGoogle,

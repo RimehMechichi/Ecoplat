@@ -1,10 +1,8 @@
-import 'package:ecoplat/features/Welcome_main/main_screen.dart';
+import '../../Welcome_main/main_screen.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/nav_index_provider.dart';
-import '../../../core/providers.dart';
-import '../../../core/constants/constants.dart';
-import '../../../core/utils/validators.dart';
+import '../../../core/core.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class SignUpForm extends ConsumerStatefulWidget {
@@ -27,6 +25,17 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
   bool _obscureText = true;
 
   @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _emailController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final state = ref.watch(signUpControllerProvider);
     final controller = ref.read(signUpControllerProvider.notifier);
@@ -46,7 +55,6 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
       key: _formKey,
       child: Column(
         children: [
-          // Nom + Prénom
           Row(
             children: [
               Expanded(
@@ -54,49 +62,53 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
                   controller: _lastNameController,
                   validator: requiredValidator.call,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(hintText: "Nom"),
+                  decoration: InputDecoration(
+                    hintText: AppStrings.lastName,
+                  ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppDimensions.paddingS),
               Expanded(
                 child: TextFormField(
                   controller: _firstNameController,
                   validator: requiredValidator.call,
                   textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(hintText: "Prénom"),
+                  decoration: InputDecoration(
+                    hintText: AppStrings.firstName,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppDimensions.paddingM),
 
-          // Email
           TextFormField(
             controller: _emailController,
             validator: emailValidator.call,
             textInputAction: TextInputAction.next,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(hintText: "Adresse Email"),
+            decoration: InputDecoration(
+              hintText: AppStrings.email,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppDimensions.paddingM),
 
-          // Username
           TextFormField(
             controller: _usernameController,
             validator: requiredValidator.call,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(hintText: "Nom d'utilisateur"),
+            decoration: InputDecoration(
+              hintText: AppStrings.username,
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppDimensions.paddingM),
 
-          // Password
           TextFormField(
             controller: _passwordController,
             obscureText: _obscureText,
-            //   validator: passwordValidator,
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(
-              hintText: "Mot de passe",
+              hintText: AppStrings.password,
               suffixIcon: GestureDetector(
                 onTap: () {
                   setState(() {
@@ -105,28 +117,27 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
                 },
                 child: Icon(
                   _obscureText ? Icons.visibility_off : Icons.visibility,
-                  color: bodyTextColor,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppDimensions.paddingM),
 
-          // Confirm Password
           TextFormField(
             controller: _confirmPasswordController,
             obscureText: _obscureText,
             validator: (value) {
               if (value == null || value.isEmpty) {
-                return "Veuillez confirmer le mot de passe";
+                return AppStrings.fieldRequired;
               }
               if (value != _passwordController.text) {
-                return "Les mots de passe ne correspondent pas";
+                return AppStrings.passwordsDoNotMatch;
               }
               return null;
             },
             decoration: InputDecoration(
-              hintText: "Confirmer le mot de passe",
+              hintText: AppStrings.confirmPassword,
               suffixIcon: GestureDetector(
                 onTap: () {
                   setState(() {
@@ -135,14 +146,13 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
                 },
                 child: Icon(
                   _obscureText ? Icons.visibility_off : Icons.visibility,
-                  color: bodyTextColor,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppDimensions.paddingXL),
 
-          // Bouton Sign Up
           ElevatedButton(
             onPressed: state.isLoading
                 ? null
@@ -158,30 +168,30 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
                     }
                   },
             child: state.isLoading
-                ? const CircularProgressIndicator(color: Colors.white)
-                : const Text("S'inscrire"),
+                ? const CircularProgressIndicator(
+                    color: AppColors.surface,
+                  )
+                : Text(AppStrings.signUp),
           ),
 
-          // Affichage des erreurs
           if (state.errorMessage != null)
             Padding(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: AppDimensions.paddingM),
               child: Text(
                 state.errorMessage!,
-                style: const TextStyle(color: Colors.red),
+                style: TextStyle(color: AppColors.error),
               ),
             ),
 
-          // Affichage du succès
           if (state.registerResponse != null)
             Padding(
-              padding: const EdgeInsets.only(top: 12),
+              padding: const EdgeInsets.only(top: AppDimensions.paddingM),
               child: Text(
                 state.registerResponse!.message,
                 style: TextStyle(
                   color: state.registerResponse!.success
-                      ? Colors.green
-                      : Colors.red,
+                      ? AppColors.success
+                      : AppColors.error,
                 ),
               ),
             ),

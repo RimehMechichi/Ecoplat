@@ -1,5 +1,3 @@
-
-
 import 'package:flutter_riverpod/legacy.dart';
 import '../../../services/auth_service.dart';
 import '../models/signup_form_vendor.dart';

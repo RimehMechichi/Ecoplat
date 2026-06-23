@@ -5,6 +5,7 @@
 export 'constants/app_constants.dart';
 export 'constants/app_dimensions.dart';
 export 'constants/app_strings.dart';
+export 'constants/app_routes.dart';
 
 // Theme
 export 'theme/app_colors.dart';
@@ -39,6 +40,7 @@ export 'utils/network_utils.dart';
 // Extensions
 export 'extensions/date_extensions.dart';
 export 'extensions/dates.dart';
+export 'extensions/payment_method_extensions.dart';
 
 // Widgets
 export 'widgets/bottom_sheet_widget.dart';
@@ -51,8 +53,10 @@ export 'widgets/loading_widget.dart';
 
 
 // Providers
-export 'providers.dart';
+export 'providers/providers.dart';
 export 'nav_index_provider.dart';
+export 'providers/payment_methods_provider.dart';
+export 'notifications_notifier.dart';
 
 //------------------------------
 //          Components

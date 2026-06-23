@@ -8,11 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../components/cards/big/restaurant_info_big_card.dart';
 import '../../../../components/search_textfield.dart';
-import '../../../../core/providers.dart';
+import '../../../../core/providers/providers.dart';
 
 
 import '../../../../core/constants/constants.dart';
-import '../../storedetails/views/details_screen.dart';
+import '../../products/views/details_screen.dart';
 
 class StoresScreen extends ConsumerStatefulWidget {
   const StoresScreen({super.key});

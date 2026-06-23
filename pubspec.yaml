@@ -47,6 +47,7 @@ dependencies:
   intl: ^0.20.2
   flutter_map: ^8.2.2
   latlong2: ^0.9.1
+  geocoding: ^3.0.0       
   http: ^1.2.0
   image_picker: ^1.2.1
   flutter_launcher_icons: ^0.14.4
@@ -55,7 +56,9 @@ dependencies:
   url_launcher: ^6.3.2
   shimmer: ^3.0.0  
   connectivity_plus: ^5.0.2
-  dio: ^5.3.3  # Add this line
+  dio: ^5.3.3  
+  uuid: ^4.4.0
+
 
 
 dev_dependencies:

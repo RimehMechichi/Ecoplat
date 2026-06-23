@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../components/cards/iteam_card.dart';
 import '../../../../components/search_textfield.dart';
-import '../../../../core/providers.dart';
+import '../../../../core/providers/providers.dart';
 import '../../addToOrder/views/add_to_order_screen.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {

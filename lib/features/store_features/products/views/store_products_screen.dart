@@ -53,13 +53,19 @@ class StoreProductsScreen extends ConsumerWidget {
                     onButtonPressed: () => controller.loadProducts(),
                   );
                 }
-                return ListView.builder(
-                  padding: const EdgeInsets.all(AppDimensions.paddingS),
-                  itemCount: products.length,
-                  itemBuilder: (context, index) {
-                    final product = products[index];
-                    return _buildProductItem(context, product);
-                  },
+                return RefreshIndicator(
+                  onRefresh: () => controller.loadProducts(),
+                  color: AppColors.primary,
+                  backgroundColor: AppColors.background,
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(AppDimensions.paddingS),
+                    itemCount: products.length,
+                    itemBuilder: (context, index) {
+                      final product = products[index];
+                      return _buildProductItem(context, product);
+                    },
+                  ),
                 );
               },
               loading: () => const GridShimmer(itemCount: 6, crossAxisCount: 1),

@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/providers.dart';
-import '../../../core/constants/constants.dart';
-import '../../../core/utils/validators.dart';
+import '../../../core/core.dart';
 
 class SignInForm extends ConsumerStatefulWidget {
   const SignInForm({super.key});
@@ -18,6 +16,13 @@ class _SignInFormState extends ConsumerState<SignInForm> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscureText = true;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,30 +39,32 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             onSaved: (value) {},
             textInputAction: TextInputAction.next,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(hintText: "Address Email"),
+            decoration: InputDecoration(
+              hintText: AppStrings.email,
+            ),
           ),
-          const SizedBox(height: defaultPadding),
+          const SizedBox(height: AppDimensions.paddingL),
 
           TextFormField(
             controller: _passwordController,
             obscureText: _obscureText,
-
             onSaved: (value) {},
             decoration: InputDecoration(
-              hintText: "Mot de passe",
+              hintText: AppStrings.password,
               suffixIcon: GestureDetector(
                 onTap: () {
                   setState(() {
                     _obscureText = !_obscureText;
                   });
                 },
-                child: _obscureText
-                    ? const Icon(Icons.visibility_off, color: bodyTextColor)
-                    : const Icon(Icons.visibility, color: bodyTextColor),
+                child: Icon(
+                  _obscureText ? Icons.visibility_off : Icons.visibility,
+                  color: AppColors.textSecondary,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: defaultPadding),
+          const SizedBox(height: AppDimensions.paddingL),
 
           GestureDetector(
             onTap: () async {
@@ -68,7 +75,6 @@ class _SignInFormState extends ConsumerState<SignInForm> {
               if (await canLaunchUrl(uri)) {
                 await launchUrl(
                   uri,
-                 
                   mode: LaunchMode.externalApplication,
                 );
               } else {
@@ -76,14 +82,14 @@ class _SignInFormState extends ConsumerState<SignInForm> {
               }
             },
             child: Text(
-              "Oublier le mot de passe ?",
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall!.copyWith(fontWeight: FontWeight.w500),
+              AppStrings.forgotPassword,
+              style: AppTextStyles.bodySmall.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
 
-          const SizedBox(height: defaultPadding),
+          const SizedBox(height: AppDimensions.paddingL),
 
           ElevatedButton(
             onPressed: state.isLoading
@@ -95,32 +101,14 @@ class _SignInFormState extends ConsumerState<SignInForm> {
                         _passwordController.text.trim(),
                       );
                       _formKey.currentState!.save();
-
-                      /*
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const FindRestaurantsScreen(),
-                  ),
-                      (_) => true,
-                );
-                */
                     }
                   },
             child: state.isLoading
-                ? const CircularProgressIndicator(color: Colors.white)
-                : const Text("Se connecter"),
+                ? const CircularProgressIndicator(
+                    color: AppColors.surface,
+                  )
+                : Text(AppStrings.signIn),
           ),
-
-          /*  if (state.errorMessage != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                state.errorMessage!,
-                style: const TextStyle(color: Colors.red),
-              ),
-            ),
-            */
         ],
       ),
     );

@@ -2,7 +2,7 @@ import 'package:ecoplat/components/app_cached_image.dart';
 import 'package:ecoplat/components/category_tag.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/providers.dart';
+import '../../../../core/providers/providers.dart';
 import '../../../store_features/products/models/product.dart';
 import '../../../../core/constants/constants.dart';
 

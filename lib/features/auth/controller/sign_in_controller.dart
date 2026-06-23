@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:ecoplat/core/providers.dart';
+import 'package:ecoplat/core/providers/providers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

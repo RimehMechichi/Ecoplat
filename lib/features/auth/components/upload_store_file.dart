@@ -1,13 +1,10 @@
-
-
-
-
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/core.dart';
 
 class StoreLogoUploader extends ConsumerStatefulWidget {
   final ValueChanged<File> onChanged;
@@ -55,38 +52,45 @@ class _StoreLogoUploaderState extends ConsumerState<StoreLogoUploader> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Preview
         CircleAvatar(
           radius: 60,
-          backgroundColor: Colors.grey[200],
+          backgroundColor: AppColors.surface,
           backgroundImage: _selectedFile != null
               ? FileImage(_selectedFile!)
               : null,
           child: _selectedFile == null
-              ? const Icon(Icons.store, size: 50, color: Colors.grey)
+              ? Icon(
+                  Icons.store,
+                  size: 50,
+                  color: AppColors.textSecondary,
+                )
               : null,
         ),
 
-        const SizedBox(height: 16),
+        const SizedBox(height: AppDimensions.paddingM),
 
-        // Upload button
         ElevatedButton.icon(
           onPressed: _pickImage,
           icon: const Icon(Icons.upload),
-          label: const Text("Upload Store Logo"),
+          label: Text(AppStrings.selectStoreLogo),
           style: ElevatedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppDimensions.paddingXL,
+              vertical: AppDimensions.paddingM,
+            ),
           ),
         ),
 
-        const SizedBox(height: 8),
+        const SizedBox(height: AppDimensions.paddingS),
 
         Text(
           _selectedFile != null
-              ? 'Logo selected ✓'
-              : 'Please select a logo image',
+              ? AppStrings.logoSelected
+              : AppStrings.pleaseSelectImage,
           style: TextStyle(
-            color: _selectedFile != null ? Colors.green : Colors.grey[600],
+            color: _selectedFile != null
+                ? AppColors.success
+                : AppColors.textSecondary,
           ),
         ),
       ],

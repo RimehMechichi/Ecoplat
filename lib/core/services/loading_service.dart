@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../providers.dart';
+import '../providers/providers.dart';
 
 class LoadingService {
   final WidgetRef ref;

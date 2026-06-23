@@ -1,144 +1,114 @@
 import 'dart:io';
 
+import '../../store_features/profile/views/complete_store_profile.dart';
+import '../components/sign_in_form.dart';
+import '../controller/sign_in_controller.dart';
+import '../views/sign_up_screen.dart';
+import '../views/sign_up_store.dart';
+
+import '../../Welcome_main/main_screen.dart';
+
+import '../../store_features/tab_navigator.dart';
+import '../../Welcome_main/welcome_screen.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:ecoplat/core/core.dart';
+import 'package:flutter_svg/svg.dart';
 
-import 'package:ecoplat/features/Welcome_main/main_screen.dart';
-import 'package:ecoplat/features/Welcome_main/welcome_screen.dart';
-import 'package:ecoplat/features/store_features/tab_navigator.dart';
-import 'package:ecoplat/features/auth/components/sign_in_form.dart';
-import 'package:ecoplat/features/auth/views/sign_up_screen.dart';
-import 'package:ecoplat/features/auth/views/sign_up_store.dart';
-import 'package:ecoplat/features/auth/views/complete_store_profile.dart';
+import '../../../components/buttons/socal_button.dart';
+import '../../../components/welcome_text.dart';
+import '../../../core/core.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
   final String? space;
-
-  const SignInScreen({
-    super.key,
-    this.space = 'user',
-  });
+  const SignInScreen({super.key, this.space = 'user'});
 
   @override
   ConsumerState<SignInScreen> createState() => _SignInScreenState();
 }
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
-  ProviderSubscription? _listener;
-
   @override
   void initState() {
     super.initState();
-
-    _listener = ref.listenManual(
-      signInControllerProvider,
-      (previous, next) async {
-        if (next.authResponse != null) {
-          logger.d("Auth response: ${next.authResponse?.userId}");
-
-          ref.read(navIndexProvider.notifier).state = 0;
-
-          if (next.authResponse?.hasStore ?? false) {
-            try {
-              final profileCompleted =
-                  ref.read(profileCompletedProvider);
-
-              if (!profileCompleted) {
-                if (!mounted) return;
-
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const CompleteStoreProfile(),
-                  ),
-                );
-              } else {
-                if (!mounted) return;
-
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const TabNavigatorStore(),
-                  ),
-                );
-              }
-            } catch (e) {
-              logger.e("Failed to load store: $e");
-
-              if (!mounted) return;
-
-              SnackbarService.showError(
-                context,
-                AppStrings.errorStoreProfileLoad,
-              );
-            }
-          } else {
-            if (!mounted) return;
-
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const MainScreen(),
-              ),
-            );
-          }
-        }
-
-        if (next.errorMessage != null && mounted) {
-          SnackbarService.showError(
-            context,
-            next.errorMessage!,
-          );
-        }
-      },
-    );
-  }
-
-  @override
-  void dispose() {
-    _listener?.close();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final controller = ref.watch(signInControllerProvider);
 
+    ref.listen<SignInState>(signInControllerProvider, (previous, next) async {
+      if (next.authResponse != null) {
+        logger.d("Auth response: ${next.authResponse?.userId}");
+        ref.read(navIndexProvider.notifier).state = 0;
+
+        if (next.authResponse!.hasStore) {
+          logger.d("GO TO CHECK ACCOUNT STORE");
+
+          try {
+            final profileCompleted = ref.read(profileCompletedProvider);
+
+            if (!profileCompleted) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const CompleteStoreProfile()),
+              );
+            } else {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (_) => const TabNavigatorStore()),
+              );
+            }
+          } catch (e) {
+            logger.e("Failed to load store: $e");
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(AppStrings.errorStoreProfileLoad),
+                backgroundColor: AppColors.error,
+              ),
+            );
+          }
+        } else {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const MainScreen()),
+          );
+        }
+      }
+
+      if (next.errorMessage != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(next.errorMessage!),
+            backgroundColor: AppColors.error,
+          ),
+        );
+      }
+    });
+
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppDimensions.paddingL,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: AppDimensions.paddingL),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: AppDimensions.paddingL),
-
                 Center(
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    height: 35,
-                  ),
+                  child: Image.asset('assets/images/logo.png', height: 35),
                 ),
-
                 const SizedBox(height: AppDimensions.paddingL),
-
                 const WelcomeText(
                   title: AppStrings.welcomeToEcoplat,
                   text: AppStrings.enterEmailPassword,
                 ),
-
                 const SizedBox(height: AppDimensions.paddingL),
 
                 Center(
                   child: Column(
                     children: [
-                      SignInForm(),
-
+                      const SignInForm(),
                       const SizedBox(height: AppDimensions.paddingL),
 
                       GestureDetector(
@@ -147,14 +117,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const SignUpStore(),
+                                builder: (context) => const SignUpStore(),
                               ),
                             );
                           } else {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const SignUpScreen(),
+                                builder: (context) => const SignUpScreen(),
                               ),
                             );
                           }
@@ -165,74 +135,60 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             children: [
                               TextSpan(
                                 text: AppStrings.createOne,
-                                style: TextStyle(
-                                  color: AppColors.primary,
-                                ),
+                                style: TextStyle(color: AppColors.primary),
                               ),
                             ],
                           ),
+                          style: AppTextStyles.bodyMedium,
                         ),
                       ),
-
                       const SizedBox(height: AppDimensions.paddingL),
 
                       if (Platform.isIOS)
                         SocalButton(
                           press: () async {
                             await ref
-                                .read(
-                                  signInControllerProvider.notifier,
-                                )
+                                .read(signInControllerProvider.notifier)
                                 .signInWithApple();
-
-                            if (!mounted) return;
-
-                            final state =
-                                ref.read(signInControllerProvider);
-
-                            if (state.errorMessage != null) {
-                              SnackbarService.showError(
-                                context,
-                                state.errorMessage!,
+                            if (mounted && controller.errorMessage != null) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(controller.errorMessage!),
+                                  backgroundColor: AppColors.error,
+                                ),
                               );
                             }
                           },
                           text: AppStrings.signInWithApple,
                           borderColor: AppColors.primary,
-                          icon: SvgPicture.asset(
-                            'assets/icons/apple.svg',
-                          ),
+                          icon: SvgPicture.asset('assets/icons/apple.svg'),
                         ),
 
-                      const SizedBox(height: AppDimensions.paddingL),
+                      if (Platform.isIOS)
+                        const SizedBox(height: AppDimensions.paddingL),
 
                       SocalButton(
                         press: () async {
                           await ref
-                              .read(
-                                signInControllerProvider.notifier,
-                              )
+                              .read(signInControllerProvider.notifier)
                               .signInWithGoogle();
 
-                          if (!mounted) return;
-
-                          final state =
-                              ref.read(signInControllerProvider);
-
-                          if (state.errorMessage != null) {
-                            SnackbarService.showError(
-                              context,
-                              state.errorMessage!,
+                          if (mounted && controller.errorMessage != null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  controller.errorMessage!,
+                                  style: TextStyle(color: AppColors.surface),
+                                ),
+                                backgroundColor: AppColors.error,
+                              ),
                             );
                           }
                         },
                         text: AppStrings.signInWithGoogle,
                         borderColor: AppColors.primary,
-                        icon: SvgPicture.asset(
-                          'assets/icons/google.svg',
-                        ),
+                        icon: SvgPicture.asset('assets/icons/google.svg'),
                       ),
-
                       const SizedBox(height: AppDimensions.paddingL),
 
                       Align(
@@ -242,8 +198,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(
-                                builder: (_) =>
-                                    const WelcomeScreen(),
+                                builder: (_) => const WelcomeScreen(),
                               ),
                             );
                           },

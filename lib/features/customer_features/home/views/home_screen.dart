@@ -6,7 +6,7 @@ import '../../../store_features/products/models/product.dart';
 import '../controller/categories_controller.dart';
 import '../components/card_product.dart';
 import '../components/category_carousel.dart';
-import '../../storedetails/state/product_state.dart';
+import '../../products/state/product_state.dart';
 
 
 class HomeScreen extends ConsumerStatefulWidget {

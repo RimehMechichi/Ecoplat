@@ -1,4 +1,8 @@
 import '../../../../core/utils/parsing_helpers.dart';
+import '../../../../core/utils/distance.dart';
+import 'store_address.dart';
+import 'store_rating.dart';
+import 'store_timings.dart';
 
 class Store {
   final int id;
@@ -59,9 +63,9 @@ class Store {
       ),
     );
   }
+
   String get fullName => '$firstName $lastName';
 
-  // Helper getter to check if store is open
   bool get isOpen => storeOpenClose.enabled;
 
   Map<String, dynamic> toJson() {
@@ -87,144 +91,20 @@ class Store {
 
   bool checkCompleteProfileStore() {
     final hasAddress = address.fullAddress.isNotEmpty;
-    final hasLogo = gravatar.isNotEmpty; // or banner.isNotEmpty
-
+    final hasLogo = gravatar.isNotEmpty;
     return hasAddress && hasLogo;
   }
-}
 
-class StoreAddress {
-  final String street1;
-  final String street2;
-  final String city;
-  final String zip;
-  final String country;
-  final String state;
+    double? get latitude => address.latitude;
+  double? get longitude => address.longitude;
+  bool get hasLocation => address.hasCoordinates;
 
-  StoreAddress({
-    required this.street1,
-    required this.street2,
-    required this.city,
-    required this.zip,
-    required this.country,
-    required this.state,
-  });
-
-  factory StoreAddress.fromJson(Map<String, dynamic> json) {
-    return StoreAddress(
-      street1: _parseString(json['street_1']),
-      street2: _parseString(json['street_2']),
-      city: _parseString(json['city']),
-      zip: _parseString(json['zip']),
-      country: _parseString(json['country']),
-      state: _parseString(json['state']),
+  // 🆕 distance helper
+  double? distanceFrom(double userLat, double userLon) {
+    if (!hasLocation) return null;
+    return DistanceUtils.calculateDistance(
+      userLat, userLon,
+      latitude!, longitude!,
     );
-  }
-
-  static String _parseString(dynamic value) {
-    if (value is String) return value;
-    if (value != null) return value.toString();
-    return '';
-  }
-
-  String get fullAddress {
-    final parts = [
-      street1,
-      street2,
-      city,
-      state,
-      zip,
-      country,
-    ].where((part) => part.isNotEmpty).toList();
-    return parts.join(', ');
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'street_1': street1,
-      'street_2': street2,
-      'city': city,
-      'zip': zip,
-      'country': country,
-      'state': state,
-    };
-  }
-}
-
-class StoreRating {
-  final String rating;
-  final int count;
-
-  StoreRating({required this.rating, required this.count});
-
-  factory StoreRating.fromJson(Map<String, dynamic> json) {
-    return StoreRating(
-      rating: _parseRating(json['rating']),
-      count: _parseInt(json['count']),
-    );
-  }
-
-  static String _parseRating(dynamic value) {
-    if (value is String) return value;
-    if (value is double) return value.toStringAsFixed(2);
-    if (value is int) return value.toString();
-    return '0.00';
-  }
-
-  static int _parseInt(dynamic value) {
-    if (value is int) return value;
-    if (value is String) return int.tryParse(value) ?? 0;
-    return 0;
-  }
-
-  double get numericRating => double.tryParse(rating) ?? 0.0;
-
-  Map<String, dynamic> toJson() {
-    return {'rating': rating, 'count': count};
-  }
-}
-
-class StoreTimings {
-  final bool enabled;
-  final Map<String, dynamic> time;
-  final String openNotice;
-  final String closeNotice;
-
-  StoreTimings({
-    required this.enabled,
-    required this.time,
-    required this.openNotice,
-    required this.closeNotice,
-  });
-
-  factory StoreTimings.fromJson(Map<String, dynamic> json) {
-    return StoreTimings(
-      enabled: json['enabled'] == true,
-      time: _parseTime(json['time']),
-      openNotice: _parseString(json['open_notice']),
-      closeNotice: _parseString(json['close_notice']),
-    );
-  }
-
-  static Map<String, dynamic> _parseTime(dynamic value) {
-    if (value is Map<String, dynamic>) return value;
-    if (value is Map) return Map<String, dynamic>.from(value);
-    if (value is List) return {};
-    return {};
-  }
-
-  static String _parseString(dynamic value) {
-    if (value is String) return value;
-    if (value != null) return value.toString();
-    return '';
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'enabled': enabled,
-      'time': time,
-      'open_notice': openNotice,
-      'close_notice': closeNotice,
-    };
   }
 }

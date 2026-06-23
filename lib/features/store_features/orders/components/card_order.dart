@@ -1,5 +1,5 @@
 import 'package:ecoplat/components/status_tag.dart';
-import 'package:ecoplat/core/providers.dart';
+import 'package:ecoplat/core/providers/providers.dart';
 import 'package:ecoplat/features/store_features/orders/models/order_vendor.dart';
 import 'package:ecoplat/core/constants/constants.dart';
 import 'package:flutter/material.dart';
@@ -125,8 +125,15 @@ class CardOrder extends ConsumerWidget {
     // Show loading or optimistic update could be here
     // For now, just call API
     await ref
-        .read(vendorOrdersControllerProvider.notifier)
-        .updateStatus(orderId: order.id, newStatus: status, token: token);
+    .read(vendorOrdersControllerProvider.notifier)
+    .updateStatus(
+      orderId: order.id,
+      customerId: order.customerId.toString(),
+      customerName:
+          '${order.billing.firstName} ${order.billing.lastName}',
+      newStatus: status,
+      token: token,
+    );
   }
 
   Widget _buildCircleButton({

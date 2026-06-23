@@ -20,36 +20,33 @@ class DashboardScreenStore extends ConsumerWidget {
           AppStrings.dashboard,
           style: AppTextStyles.headline4,
         ),
-        centerTitle: false,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          IconButton(
-            onPressed: () {
-              ref.read(dashboardControllerProvider.notifier).loadStats();
-            },
-            icon: const Icon(Icons.refresh, color: AppColors.textSecondary),
-          ),
-        ],
       ),
       body: dashboardState.when(
         data: (stats) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppDimensions.paddingL),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildSummaryGrid(stats),
-                const SizedBox(height: AppDimensions.paddingXL),
-                WeeklySalesChart(salesData: stats.weeklySales),
-                const SizedBox(height: AppDimensions.paddingXL),
-                OrdersStatusChart(
-                  pending: stats.pendingOrders,
-                  completed: stats.completedOrders,
-                  processing: stats.processingOrders,
-                ),
-                const SizedBox(height: 100),
-              ],
+          return RefreshIndicator(
+            onRefresh: () async {
+              await ref.read(dashboardControllerProvider.notifier).loadStats();
+            },
+            color: AppColors.primary,
+            backgroundColor: AppColors.background,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(AppDimensions.paddingL),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildSummaryGrid(stats),
+                  const SizedBox(height: AppDimensions.paddingXL),
+                  WeeklySalesChart(salesData: stats.weeklySales),
+                  const SizedBox(height: AppDimensions.paddingXL),
+                  OrdersStatusChart(
+                    pending: stats.pendingOrders,
+                    completed: stats.completedOrders,
+                    processing: stats.processingOrders,
+                  ),
+                  const SizedBox(height: 100),
+                ],
+              ),
             ),
           );
         },

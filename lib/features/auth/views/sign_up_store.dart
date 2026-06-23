@@ -1,12 +1,11 @@
-// lib/features/auth/views/sign_up_store.dart
-import 'package:flutter/material.dart';
+import '../components/form_info_store.dart';
+import '../views/sign_in_screen.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:ecoplat/core/core.dart';
 
-import 'package:ecoplat/features/auth/components/form_info_store.dart';
-import 'package:ecoplat/features/auth/views/sign_in_screen.dart';
-import 'package:ecoplat/features/auth/models/signup_form_vendor.dart';
+import '../../../core/core.dart';
+import '../models/signup_form_vendor.dart';
 
 class SignUpStore extends ConsumerStatefulWidget {
   const SignUpStore({super.key});
@@ -21,9 +20,7 @@ class _SignUpStoreState extends ConsumerState<SignUpStore> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(signUpControllerProvider);
-    ref.read(signUpControllerProvider.notifier);
 
-    // Auto-navigate to sign in on success
     if (state.registerResponse != null && state.registerResponse!.success) {
       Future.microtask(() {
         if (!mounted) return;
@@ -38,7 +35,7 @@ class _SignUpStoreState extends ConsumerState<SignUpStore> {
       appBar: AppBar(
         title: Text(
           AppStrings.signUp,
-          style: AppTextStyles.headline4,
+          style: AppTextStyles.headline6,
         ),
         centerTitle: true,
       ),
@@ -49,13 +46,21 @@ class _SignUpStoreState extends ConsumerState<SignUpStore> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const SizedBox(height: AppDimensions.paddingL),
+                Center(
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    height: 35,
+                  ),
+                ),
+                const SizedBox(height: AppDimensions.paddingL),
                 const WelcomeText(
-                  title: AppStrings.createStoreAccount,
+                  title: AppStrings.createAccountTitle,
                   text: AppStrings.storeSignUpDescription,
                 ),
 
                 const FormInfoStore(),
-                const SizedBox(height: AppDimensions.paddingL),
+                const SizedBox(height: AppDimensions.paddingM),
 
                 Center(
                   child: Text.rich(
@@ -83,6 +88,7 @@ class _SignUpStoreState extends ConsumerState<SignUpStore> {
                   ),
                 ),
 
+                const SizedBox(height: AppDimensions.paddingM),
                 const SizedBox(height: AppDimensions.paddingL),
               ],
             ),

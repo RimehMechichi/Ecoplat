@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/auth/models/auth_response.dart';
+import '../core/utils/logger.dart';
 
 class AuthLocalStorage {
   static Future<void> saveUser(AuthResponse response) async {
@@ -8,9 +9,11 @@ class AuthLocalStorage {
     await prefs.setString("token", response.token);
     await prefs.setString("userEmail", response.userEmail);
     await prefs.setString("userName", response.userDisplayName);
+    await prefs.setString("userNicename", response.userNicename);
     await prefs.setInt("userId", response.userId);
 
     await prefs.setBool("hasStore", response.hasStore);
+    logger.d("AuthLocalStorage.saveUser -> token: ${response.token}, userId: ${response.userId}, hasStore: ${response.hasStore}");
   }
 
   static Future<void> saveLocationUser(double latt, double long) async {
@@ -36,17 +39,17 @@ class AuthLocalStorage {
     final userName = prefs.getString("userName");
     final userId = prefs.getInt("userId");
     final hasStore = prefs.getBool("hasStore");
-    if (token != null &&
-        userName != null &&
-        userId != null &&
-        hasStore != null) {
+    logger.d("AuthLocalStorage.getUser -> token: $token, userName: $userName, userId: $userId, hasStore: $hasStore");
+    // If a token exists, return a best-effort AuthResponse so the app can
+    // attempt to refresh/enrich the user via `/wp/v2/users/me`.
+    if (token != null) {
       return AuthResponse(
         token: token,
         userEmail: prefs.getString("userEmail") ?? "",
         userNicename: prefs.getString("userNicename") ?? "",
-        userDisplayName: userName,
-        userId: userId,
-        hasStore: hasStore,
+        userDisplayName: userName ?? prefs.getString("userEmail") ?? "",
+        userId: userId ?? 0,
+        hasStore: hasStore ?? false,
       );
     }
     return null;

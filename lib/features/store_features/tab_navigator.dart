@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:ecoplat/core/core.dart';
 
-import 'package:ecoplat/features/profile/views/profile_screen.dart';
+import 'package:ecoplat/features/profile/views/user_profile/profile_screen.dart';
 import 'package:ecoplat/features/store_features/products/views/add_product_screen.dart';
 import 'package:ecoplat/features/store_features/dashboard/views/dashboard_screen.dart';
 import 'package:ecoplat/features/store_features/orders/views/orders_screen.dart';

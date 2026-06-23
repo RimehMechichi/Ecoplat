@@ -527,5 +527,53 @@ class AppStrings {
   static const String accountDeleted = 'Compte supprimé avec succès!';
   static const String confirmDelete = 'Confirmer la suppression';
   static const String errorUpdatingProfile = 'Erreur lors de la mise à jour du profil';
+  // ============= ADDRESS FORM =============
+  static const String selectPositionOnMap = 'Choisissez votre position sur la carte ou saisissez une adresse.';
+  static const String searchAddress = 'Rechercher une adresse';
+  static const String state = 'État / Région';
+  static const String username = 'Nom d\'utilisateur';
+  static const String logoSelected = 'Logo sélectionné ✓';
+  static const String pleaseSelectLogo = 'Veuillez sélectionner une image pour le logo';
+  // Navigation
+  static const String nearby = 'Nearby';
+  static const String nearbyStores = 'Nearby Stores';
+  
+  // Nearby Stores Map
+  static const String noNearbyStores = 'No nearby stores found';
+  static const String noNearbyStoresMessage = 'There are no stores within your area. Try adjusting your location or search radius.';
+  static const String loadingNearbyStores = 'Loading nearby stores...';
+  static const String errorLoadingNearbyStores = 'Error loading nearby stores';
+  static const String storesNearby = 'stores nearby';
+  static const String distanceAway = 'away';
+  static const String currentLocation = 'Your Location';
+  static const String recenter = 'Recenter';
+  static const String selectStore = 'Select a store to view details';
+  
+  // Store Info
+  static const String viewStore = 'View Store';
+  static const String openNow = 'Open Now';
+  static const String closed = 'Closed';
+  static const String currentPhoneNumber = 'Current Phone Number';
+  static const String newPhoneNumber = 'New Phone Number';
+  static const String noPhoneNumberSet = 'No phone number set';
+  static const String selectAddress = 'Select Address';
+  static const String addressSelected = 'Address selected successfully';
+  static const String confirmAddress = 'Confirm Address';
+  static const String tapOnMap = 'Tap on the map to select your address';
+  static const String addressNotFound = 'Address not found. Please try again.';
+  static const String couldNotGetAddress = 'Could not get address for this location.';
+  // Add these to your AppStrings class in app_strings.dart
+
+// ============= PAYMENT METHODS =============
+static const String editPaymentMethod = 'Modifier la carte';
+static const String noPaymentMethodsMessage = 'Ajoutez votre première carte de paiement';
+static const String cardType = 'Type de carte';
+static const String cardNumber = 'Numéro de carte';
+static const String paymentMethodAdded = 'Carte ajoutée avec succès';
+static const String paymentMethodUpdated = 'Carte mise à jour avec succès';
+static const String invalidCardNumber = 'Numéro de carte invalide';
+static const String invalidExpiryDate = 'Date d\'expiration invalide';
+static const String cardExpired = 'Cette carte a expiré';
 }
+
 

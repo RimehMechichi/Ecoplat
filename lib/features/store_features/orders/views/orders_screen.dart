@@ -23,7 +23,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final authState = ref.read(signInControllerProvider);
     final token = authState.authResponse?.token;
     if (token != null) {
-      ref.read(vendorOrdersControllerProvider.notifier).loadOrders(token);
+      await ref.read(vendorOrdersControllerProvider.notifier).loadOrders(token);
     }
   }
 
@@ -38,16 +38,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           style: AppTextStyles.headline5,
         ),
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadOrders,
-          ),
-        ],
       ),
       body: Builder(
         builder: (context) {
-          if (ordersState.isLoading) {
+          if (ordersState.isLoading && ordersState.orders.isEmpty) {
             return const LoadingWidget(message: AppStrings.loadingOrders);
           }
           if (ordersState.error != null) {
@@ -68,13 +62,19 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           }
 
           final orders = ordersState.orders;
-          return ListView.builder(
-            itemCount: orders.length,
-            padding: const EdgeInsets.all(AppDimensions.paddingM),
-            itemBuilder: (context, index) {
-              final order = orders[index];
-              return CardOrder(order: order);
-            },
+          return RefreshIndicator(
+            onRefresh: _loadOrders,
+            color: AppColors.primary,
+            backgroundColor: AppColors.background,
+            child: ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: orders.length,
+              padding: const EdgeInsets.all(AppDimensions.paddingM),
+              itemBuilder: (context, index) {
+                final order = orders[index];
+                return CardOrder(order: order);
+              },
+            ),
           );
         },
       ),

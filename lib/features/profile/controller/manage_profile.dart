@@ -1,4 +1,4 @@
-import 'package:ecoplat/core/providers.dart';
+import 'package:ecoplat/core/providers/providers.dart';
 import 'package:ecoplat/features/profile/state/manage_profile.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';

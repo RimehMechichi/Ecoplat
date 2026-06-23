@@ -5,14 +5,15 @@ import '../../features/Welcome_main/welcome_screen.dart';
 import '../../features/auth/views/sign_in_screen.dart';
 import '../../features/auth/views/sign_up_screen.dart';
 import '../../features/auth/views/sign_up_store.dart';
-import '../../features/auth/views/complete_store_profile.dart';
+import '../../features/store_features/profile/views/complete_store_profile.dart';
 import '../../features/store_features/tab_navigator.dart';
 import '../../features/customer_features/orders/views/orders_screen.dart';
 import '../../features/customer_features/home/views/home_screen.dart';
-import '../../features/profile/views/profile_screen.dart';
+import '../../features/profile/views/user_profile/profile_screen.dart';
 //import '../../features/customer_features/cart/views/cart_screen.dart';
 //import '../../features/customer_features/favorites/views/favorites_screen.dart';
 //import '../../features/customer_features/settings/views/settings_screen.dart';
+import 'package:ecoplat/features/notifications/views/notifications_screen.dart';
 
 class AppRoutes {
   // Route names
@@ -27,7 +28,7 @@ class AppRoutes {
   static const String orders = '/orders';
   static const String profile = '/profile';
   static const String cart = '/cart';
-  //static const String favorites = '/favorites';
+  static const String notifications = '/notifications';
  // static const String settings = '/settings';
   static const String orderDetails = '/order-details';
   static const String productDetails = '/product-details';
@@ -49,6 +50,7 @@ class AppRoutes {
     home: (context) => const HomeScreen(),
     orders: (context) => const OrdersScreen(),
     profile: (context) => const ProfileScreen(),
+    notifications: (context) => const NotificationsScreen(), // Added this line
     //cart: (context) => const CartScreen(),
     //favorites: (context) => const FavoritesScreen(),
     //settings: (context) => const SettingsScreen(),

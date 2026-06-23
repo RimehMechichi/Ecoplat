@@ -5,7 +5,7 @@ import 'package:ecoplat/core/core.dart';
 import 'package:ecoplat/features/Welcome_main/main_screen.dart';
 import 'package:ecoplat/features/store_features/tab_navigator.dart';
 import 'package:ecoplat/features/Welcome_main/welcome_screen.dart';
-import 'package:ecoplat/location_permession_screen.dart';
+import 'package:ecoplat/features/localisation/views/location_permession_screen.dart';
 import 'package:ecoplat/services/auth_local_storage.dart';
 
 class MainScreenUser extends ConsumerWidget {

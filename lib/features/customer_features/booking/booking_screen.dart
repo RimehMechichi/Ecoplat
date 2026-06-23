@@ -1,4 +1,4 @@
-import 'package:ecoplat/core/providers.dart';
+import 'package:ecoplat/core/providers/providers.dart';
 import 'package:ecoplat/features/store_features/orders/models/order_entity.dart';
 import 'package:flutter/material.dart';
 
