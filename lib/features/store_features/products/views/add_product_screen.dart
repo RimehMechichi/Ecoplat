@@ -1,7 +1,6 @@
 import 'dart:io';
 import 'package:ecoplat/core/core.dart';
 import 'package:ecoplat/features/store_features/products/models/category.dart';
-import 'package:ecoplat/services/auth_local_storage.dart';
 import 'package:ecoplat/features/store_features/tab_navigator.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,10 +57,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
         _isLoadingCategories = false;
       });
       if (mounted) {
-        SnackbarService.showError(
-          context,
-          AppStrings.errorLoadingCategories,
-        );
+        SnackbarService.showError(context, AppStrings.errorLoadingCategories);
       }
     }
   }
@@ -77,12 +73,12 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
 
   Future<void> _submitProduct() async {
     if (!_formKey.currentState!.validate()) return;
-    
+
     if (_imageFile == null) {
       SnackbarService.showError(context, AppStrings.pleaseSelectImage);
       return;
     }
-    
+
     if (_selectedCategory == null) {
       SnackbarService.showError(context, AppStrings.pleaseSelectCategory);
       return;
@@ -93,8 +89,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     });
 
     try {
-      final user = await AuthLocalStorage.getUser();
-      if (user == null || user.token.isEmpty) {
+      // ✅ FIXED: Get token directly from AuthLocalStorage
+      final token = await AuthLocalStorage.getToken();
+      if (token == null || token.isEmpty) {
         throw Exception(AppStrings.userNotLoggedIn);
       }
 
@@ -105,7 +102,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
             'https://ecoplat.tn/wp-json/wp/v2/media',
             filePath: _imageFile!.path,
             fieldName: 'file',
-            token: user.token,
+            token: token, // ✅ Use token directly
           );
 
       final imageId = response.data['id'] as int;
@@ -147,14 +144,36 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
         );
       }
 
-      await ref
+      final product = await ref
           .read(productServiceProvider)
-          .createProduct(productData, user.token);
+          .createProduct(productData, token); // ✅ Use token directly
+
+      final authResponse = ref.read(signInControllerProvider).authResponse;
+      final savedStoreId = await AuthLocalStorage.getStoreId();
+      final storeId = product.store.id != 0
+          ? product.store.id.toString()
+          : savedStoreId ?? authResponse?.userId.toString() ?? '';
+      final savedStoreName = await AuthLocalStorage.getUserDisplayName();
+      final storeName = product.store.storeName.isNotEmpty
+          ? product.store.storeName
+          : savedStoreName ??
+                authResponse?.userDisplayName ??
+                AppStrings.unknownStore;
+
+      await ref
+          .read(notificationServiceProvider)
+          .notifyCustomersNewProduct(
+            token: token,
+            productName: product.name,
+            storeName: storeName,
+            productId: product.id.toString(),
+            storeId: storeId,
+          );
 
       if (!mounted) return;
-      
+
       SnackbarService.showSuccess(context, AppStrings.productAddedSuccess);
-      
+
       ref.read(navIndexProvider.notifier).state = 2;
       Navigator.pushReplacement(
         context,
@@ -163,7 +182,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     } catch (e) {
       logger.e("Erreur lors de l'ajout du produit: $e");
       if (!mounted) return;
-      
+
       final errorMessage = e.toString().replaceAll("Exception: ", "");
       SnackbarService.showError(
         context,
@@ -182,10 +201,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          AppStrings.newProduct,
-          style: AppTextStyles.headline5,
-        ),
+        title: Text(AppStrings.newProduct, style: AppTextStyles.headline5),
         centerTitle: true,
         elevation: 0,
       ),
@@ -205,7 +221,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                         height: 150,
                         width: 150,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(AppDimensions.radiusL),
+                          borderRadius: BorderRadius.circular(
+                            AppDimensions.radiusL,
+                          ),
                           border: Border.all(color: AppColors.border),
                           image: _imageFile != null
                               ? DecorationImage(
@@ -223,7 +241,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                                     size: AppDimensions.iconXL,
                                     color: AppColors.textHint,
                                   ),
-                                  const SizedBox(height: AppDimensions.paddingS),
+                                  const SizedBox(
+                                    height: AppDimensions.paddingS,
+                                  ),
                                   Text(
                                     AppStrings.tapToAddImage,
                                     textAlign: TextAlign.center,
@@ -243,10 +263,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                       controller: _nameController,
                       label: AppStrings.productName,
                       hint: AppStrings.productNameHint,
-                      validator: (value) => 
-                          value == null || value.isEmpty 
-                              ? AppStrings.fieldRequired 
-                              : null,
+                      validator: (value) => value == null || value.isEmpty
+                          ? AppStrings.fieldRequired
+                          : null,
                     ),
                     const SizedBox(height: AppDimensions.paddingM),
 
@@ -259,10 +278,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                             label: AppStrings.price,
                             hint: AppStrings.priceHint,
                             keyboardType: TextInputType.number,
-                            validator: (value) => 
-                                value == null || value.isEmpty 
-                                    ? AppStrings.fieldRequired 
-                                    : null,
+                            validator: (value) => value == null || value.isEmpty
+                                ? AppStrings.fieldRequired
+                                : null,
                           ),
                         ),
                         const SizedBox(width: AppDimensions.paddingM),
@@ -278,7 +296,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     ),
                     const SizedBox(height: AppDimensions.paddingM),
 
-                    // Category Dropdown - FIXED: changed 'value' to 'initialValue'
+                    // Category Dropdown
                     DropdownButtonFormField<Category>(
                       initialValue: _selectedCategory,
                       decoration: const InputDecoration(
@@ -296,10 +314,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                           _selectedCategory = newValue;
                         });
                       },
-                      validator: (value) => 
-                          value == null 
-                              ? AppStrings.pleaseSelectCategory 
-                              : null,
+                      validator: (value) => value == null
+                          ? AppStrings.pleaseSelectCategory
+                          : null,
                       hint: _isLoadingCategories
                           ? Text(AppStrings.loadingCategories)
                           : Text(AppStrings.selectCategory),
@@ -321,10 +338,9 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                       label: AppStrings.productDescription,
                       hint: AppStrings.descriptionHint,
                       maxLines: 5,
-                      validator: (value) => 
-                          value == null || value.isEmpty 
-                              ? AppStrings.fieldRequired 
-                              : null,
+                      validator: (value) => value == null || value.isEmpty
+                          ? AppStrings.fieldRequired
+                          : null,
                     ),
                     const SizedBox(height: AppDimensions.paddingL),
 
@@ -337,7 +353,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     ),
                     const SizedBox(height: AppDimensions.paddingM),
 
-                    // Manage Stock Toggle - FIXED: changed 'activeColor' to 'activeThumbColor'
+                    // Manage Stock Toggle
                     SwitchListTile(
                       title: Text(
                         AppStrings.manageStock,
@@ -365,7 +381,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                         hint: AppStrings.stockQuantityHint,
                         keyboardType: TextInputType.number,
                         validator: (value) {
-                          if (_manageStock && (value == null || value.isEmpty)) {
+                          if (_manageStock &&
+                              (value == null || value.isEmpty)) {
                             return AppStrings.pleaseEnterStockQuantity;
                           }
                           return null;
@@ -382,7 +399,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                       ),
                       const SizedBox(height: AppDimensions.paddingM),
 
-                      // Stock Status Dropdown - FIXED: changed 'value' to 'initialValue'
+                      // Stock Status Dropdown
                       DropdownButtonFormField<String>(
                         initialValue: _stockStatus,
                         decoration: const InputDecoration(
@@ -411,7 +428,7 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                       ),
                       const SizedBox(height: AppDimensions.paddingM),
 
-                      // Backorders Dropdown - FIXED: changed 'value' to 'initialValue'
+                      // Backorders Dropdown
                       DropdownButtonFormField<String>(
                         initialValue: _backorders,
                         decoration: const InputDecoration(

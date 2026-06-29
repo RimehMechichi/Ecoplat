@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
-import 'package:ecoplat/features/Welcome_main/main_screen.dart';
+import 'package:ecoplat/features/Welcome_main/client_nav_bar.dart';
 
 class UserProfileEditScreen extends ConsumerStatefulWidget {
   const UserProfileEditScreen({super.key});

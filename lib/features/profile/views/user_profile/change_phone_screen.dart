@@ -1,4 +1,3 @@
-// lib/features/profile/views/change_phone_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
@@ -12,27 +11,24 @@ class ChangePhoneScreen extends ConsumerStatefulWidget {
 
 class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
   final _formKey = GlobalKey<FormState>();
-  
-  // Initialize controller in initState
+
   late TextEditingController _phoneController;
   bool _isLoading = false;
   bool _isDataLoaded = false;
 
+  String _originalPhone = '';
+
   @override
   void initState() {
     super.initState();
-    // Initialize controller first with empty value
     _phoneController = TextEditingController();
-    
-    // Load data after first frame
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _loadUserData();
-    });
+    _phoneController.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadUserData());
   }
 
   Future<void> _loadUserData() async {
     if (_isDataLoaded) return;
-    
+
     setState(() => _isLoading = true);
 
     try {
@@ -40,38 +36,34 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
       final user = authState.authResponse;
 
       if (user != null && user.userId > 0) {
-        // Load user data
         await ref
             .read(userProfileControllerProvider.notifier)
             .loadUser(user.userId, user.token);
 
-        final userState = ref.read(userProfileControllerProvider);
-        final userData = userState.user;
+        final userData = ref.read(userProfileControllerProvider).user;
+
+        // ✅ Debug — check what the API returns
+        logger.d('📞 userData.phone = ${userData?.phone}');
+        logger.d('📞 userData full = ${userData?.toJson()}');
 
         if (mounted && userData != null) {
+          final phone = userData.phone ?? '';
           setState(() {
-            _phoneController.text = userData.phone ?? '';
+            _originalPhone = phone;
+            // ✅ Pre-fill with current phone so user can see and edit it
+            _phoneController.text = phone;
             _isDataLoaded = true;
           });
         }
       } else {
-        if (mounted) {
-          setState(() {
-            _isDataLoaded = true;
-          });
-        }
+        if (mounted) setState(() => _isDataLoaded = true);
       }
     } catch (e) {
       if (mounted) {
-        SnackbarService.showError(
-          context,
-          'Error loading phone number: $e',
-        );
+        SnackbarService.showError(context, 'Error loading phone number: $e');
       }
     } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -80,6 +72,8 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
     _phoneController.dispose();
     super.dispose();
   }
+
+  bool get _phoneChanged => _phoneController.text.trim() != _originalPhone;
 
   Future<void> _savePhone() async {
     if (!_formKey.currentState!.validate()) return;
@@ -90,32 +84,21 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
       final authState = ref.read(signInControllerProvider);
       final user = authState.authResponse;
 
-      if (user == null) {
-        throw Exception(AppStrings.userNotLoggedIn);
-      }
+      if (user == null) throw Exception(AppStrings.userNotLoggedIn);
 
-      // TODO: Uncomment when updatePhone is implemented in the controller
-      /*await ref.read(userProfileControllerProvider.notifier).updatePhone(
-        userId: user.userId,
-        token: user.token,
-        phone: _phoneController.text.trim(),
-      );*/
+      await ref.read(userProfileControllerProvider.notifier).updatePhone(
+            userId: user.userId,
+            token: user.token,
+            phone: _phoneController.text.trim(),
+          );
 
       if (mounted) {
-        final state = ref.read(userProfileControllerProvider);
-        if (state.error != null) {
-          SnackbarService.showError(context, state.error!);
+        final updatedState = ref.read(userProfileControllerProvider);
+        if (updatedState.error != null) {
+          SnackbarService.showError(context, updatedState.error!);
         } else {
           SnackbarService.showSuccess(context, AppStrings.phoneUpdated);
-          
-          // Refresh user data after update
-          await ref
-              .read(userProfileControllerProvider.notifier)
-              .loadUser(user.userId, user.token);
-          
-          if (mounted) {
-            Navigator.pop(context);
-          }
+          Navigator.pop(context);
         }
       }
     } catch (e) {
@@ -133,8 +116,7 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
   @override
   Widget build(BuildContext context) {
     final userState = ref.watch(userProfileControllerProvider);
-    
-    // Show loading state while data is being loaded
+
     if (_isLoading || (!_isDataLoaded && userState.isLoading)) {
       return Scaffold(
         appBar: AppBar(
@@ -144,9 +126,7 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
           ),
           centerTitle: true,
         ),
-        body: const Center(
-          child: CircularProgressIndicator(),
-        ),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -157,6 +137,22 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
           style: AppTextStyles.headline5,
         ),
         centerTitle: true,
+        actions: [
+          if (userState.isLoading)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.only(right: 16),
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(AppDimensions.paddingL),
@@ -165,6 +161,8 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+
+              // ── Current phone (read-only) ───────────────────────────────
               Text(
                 AppStrings.currentPhoneNumber,
                 style: AppTextStyles.bodyMedium.copyWith(
@@ -177,39 +175,49 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.background,
                   borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-                  border: Border.all(
-                    color: AppColors.border,
-                  ),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.phone,
-                      color: AppColors.textSecondary,
-                      size: 20,
-                    ),
+                    Icon(Icons.phone,
+                        color: AppColors.textSecondary, size: 20),
                     const SizedBox(width: AppDimensions.paddingS),
+                    // ✅ Always shows original from server
                     Text(
-                      _phoneController.text.isEmpty 
-                          ? 'No phone number set' 
-                          : _phoneController.text,
-                      style: AppTextStyles.bodyMedium,
+                      _originalPhone.isEmpty
+                          ? 'No phone number set'
+                          : _originalPhone,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: _originalPhone.isEmpty
+                            ? AppColors.textSecondary
+                            : AppColors.textPrimary,
+                        fontWeight: _originalPhone.isEmpty
+                            ? FontWeight.normal
+                            : FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
               ),
+
               const SizedBox(height: AppDimensions.paddingL),
+
+              // ── Edit field ──────────────────────────────────────────────
               Text(
-                AppStrings.newPhoneNumber,
-                style: AppTextStyles.bodyMedium.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+                _originalPhone.isEmpty
+                    ? 'Add phone number'
+                    : AppStrings.newPhoneNumber,
+                style: AppTextStyles.bodyMedium
+                    .copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: AppDimensions.paddingS),
+
               CustomTextField(
                 controller: _phoneController,
                 label: AppStrings.phoneNumber,
-                hint: AppStrings.enterPhoneNumber,
+                hint: _originalPhone.isEmpty
+                    ? AppStrings.enterPhoneNumber
+                    : 'Edit your phone number',
                 keyboardType: TextInputType.phone,
                 validator: (value) {
                   if (value == null || value.isEmpty) {
@@ -221,13 +229,56 @@ class _ChangePhoneScreenState extends ConsumerState<ChangePhoneScreen> {
                   return null;
                 },
               ),
+
+              // ✅ Live change indicator — only shows if user edited
+              if (_phoneController.text.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(
+                      _phoneChanged ? Icons.edit : Icons.check_circle,
+                      size: 12,
+                      color: _phoneChanged
+                          ? AppColors.primary
+                          : AppColors.success,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _phoneChanged
+                          ? 'Will be saved as: ${_phoneController.text.trim()}'
+                          : 'No changes made',
+                      style: AppTextStyles.bodySmall.copyWith(
+                        fontSize: 11,
+                        color: _phoneChanged
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+
               const SizedBox(height: AppDimensions.paddingL),
+
               CustomButton(
                 text: AppStrings.save,
-                onPressed: _savePhone,
+                onPressed: _phoneChanged ? _savePhone : () {},
                 isLoading: _isLoading || userState.isLoading,
                 icon: Icons.phone,
               ),
+
+              if (_phoneController.text.isNotEmpty && !_phoneChanged) ...[
+                const SizedBox(height: AppDimensions.paddingS),
+                Center(
+                  child: Text(
+                    'Edit the number above to save a new one',
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

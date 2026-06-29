@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
 import 'package:ecoplat/features/customer_features/booking/booking_screen.dart';
-import 'package:ecoplat/features/Welcome_main/main_screen.dart'; 
+import 'package:ecoplat/features/Welcome_main/client_nav_bar.dart'; 
 import '../components/order_item_card.dart';
 import '../components/price_row.dart';
 import '../components/total_price.dart';

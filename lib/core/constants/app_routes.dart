@@ -17,7 +17,7 @@ import 'package:ecoplat/features/notifications/views/notifications_screen.dart';
 
 class AppRoutes {
   // Route names
-  static const String welcome = '/';
+  //static const String welcome = '/';
   static const String main = '/main';
   static const String signIn = '/sign-in';
   static const String signUp = '/sign-up';
@@ -29,7 +29,7 @@ class AppRoutes {
   static const String profile = '/profile';
   static const String cart = '/cart';
   static const String notifications = '/notifications';
- // static const String settings = '/settings';
+  // static const String settings = '/settings';
   static const String orderDetails = '/order-details';
   static const String productDetails = '/product-details';
   static const String storeDetails = '/store-details';
@@ -41,7 +41,7 @@ class AppRoutes {
 
   // Routes map
   static Map<String, WidgetBuilder> get routes => {
-    welcome: (context) => const WelcomeScreen(),
+    //welcome: (context) => const WelcomeScreen(),
     signIn: (context) => const SignInScreen(),
     signUp: (context) => const SignUpScreen(),
     signUpStore: (context) => const SignUpStore(),
@@ -57,20 +57,45 @@ class AppRoutes {
   };
 
   // Navigation methods
-  static void navigateTo(BuildContext context, String routeName, {Object? arguments}) {
+  static void navigateTo(
+    BuildContext context,
+    String routeName, {
+    Object? arguments,
+  }) {
     Navigator.pushNamed(context, routeName, arguments: arguments);
   }
 
-  static void navigateToReplacement(BuildContext context, String routeName, {Object? arguments}) {
+  static void navigateToReplacement(
+    BuildContext context,
+    String routeName, {
+    Object? arguments,
+  }) {
     Navigator.pushReplacementNamed(context, routeName, arguments: arguments);
   }
 
-  static void navigateToAndRemoveUntil(BuildContext context, String routeName, {Object? arguments}) {
-    Navigator.pushNamedAndRemoveUntil(context, routeName, (route) => false, arguments: arguments);
+  static void navigateToAndRemoveUntil(
+    BuildContext context,
+    String routeName, {
+    Object? arguments,
+  }) {
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      routeName,
+      (route) => false,
+      arguments: arguments,
+    );
   }
 
-  static void navigateToAndClearStack(BuildContext context, String routeName, {Object? arguments}) {
-    Navigator.of(context).pushNamedAndRemoveUntil(routeName, (Route<dynamic> route) => false, arguments: arguments);
+  static void navigateToAndClearStack(
+    BuildContext context,
+    String routeName, {
+    Object? arguments,
+  }) {
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      routeName,
+      (Route<dynamic> route) => false,
+      arguments: arguments,
+    );
   }
 
   static void pop(BuildContext context, {Object? result}) {
@@ -98,7 +123,12 @@ extension NavigationExtension on BuildContext {
   }
 
   void pushAndRemoveUntil(String routeName, {Object? arguments}) {
-    Navigator.pushNamedAndRemoveUntil(this, routeName, (route) => false, arguments: arguments);
+    Navigator.pushNamedAndRemoveUntil(
+      this,
+      routeName,
+      (route) => false,
+      arguments: arguments,
+    );
   }
 
   void pop({Object? result}) {
@@ -122,15 +152,28 @@ class NavigationService {
   GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
   Future<dynamic> navigateTo(String routeName, {Object? arguments}) {
-    return navigatorKey.currentState!.pushNamed(routeName, arguments: arguments);
+    return navigatorKey.currentState!.pushNamed(
+      routeName,
+      arguments: arguments,
+    );
   }
 
   Future<dynamic> navigateToReplacement(String routeName, {Object? arguments}) {
-    return navigatorKey.currentState!.pushReplacementNamed(routeName, arguments: arguments);
+    return navigatorKey.currentState!.pushReplacementNamed(
+      routeName,
+      arguments: arguments,
+    );
   }
 
-  Future<dynamic> navigateToAndRemoveUntil(String routeName, {Object? arguments}) {
-    return navigatorKey.currentState!.pushNamedAndRemoveUntil(routeName, (route) => false, arguments: arguments);
+  Future<dynamic> navigateToAndRemoveUntil(
+    String routeName, {
+    Object? arguments,
+  }) {
+    return navigatorKey.currentState!.pushNamedAndRemoveUntil(
+      routeName,
+      (route) => false,
+      arguments: arguments,
+    );
   }
 
   void pop({Object? result}) {

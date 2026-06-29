@@ -9,9 +9,14 @@ import 'package:ecoplat/services/categories_service.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import '../../features/customer_features/stores/controllres/store_profile_controller.dart';
+
+// Import your auth-related files
+import '../../features/auth/state/sign_in_state.dart';
 import '../../features/auth/controller/sign_in_controller.dart';
 import '../../features/auth/controller/sign_up_controller.dart';
+//import '../../features/auth/state/sign_in_state.dart';
+
+import '../../features/customer_features/stores/controllres/store_profile_controller.dart';
 import '../../features/customer_features/stores/state/profile_store_state.dart';
 import '../../features/customer_features/addToOrder/controller/cart_controller.dart';
 import '../../features/customer_features/addToOrder/state/cart_state.dart';
@@ -31,7 +36,7 @@ import '../../features/store_features/orders/controllers/vendor_orders_controlle
 import '../../features/store_features/orders/state/orders_state.dart';
 import '../../features/notifications/models/notification_model.dart';
 import '../../features/notifications/states/notifications_state.dart';
-import '../../services/notification_service.dart'; 
+import '../../services/notification_service.dart';
 import '../notifications_notifier.dart';
 
 var _defaultAPIUrlDokan = dotenv.env['API_URL_DOKAN'];
@@ -61,22 +66,33 @@ final categoryServiceProvider = Provider<CategoryService>(
   (ref) => CategoryService(),
 );
 
+// ═══════════════════════════════════════════════════════════════════
+// AUTH PROVIDERS
+// ═══════════════════════════════════════════════════════════════════
+
 final signUpControllerProvider =
     StateNotifierProvider<SignUpController, SignUpState>((ref) {
       final authService = ref.read(authServiceProvider);
       return SignUpController(authService);
     });
 
+// ✅ FIXED: Properly reference SignInState
 final signInControllerProvider =
     StateNotifierProvider<SignInController, SignInState>((ref) {
       final authService = ref.read(authServiceProvider);
       return SignInController(authService, ref);
     });
 
+// ═══════════════════════════════════════════════════════════════════
+// PROFILE PROVIDERS
+// ═══════════════════════════════════════════════════════════════════
+
+// In your providers.dart
 final userProfileControllerProvider =
     StateNotifierProvider<UserProfileController, UserProfileState>((ref) {
       final userService = ref.watch(userServiceProvider);
-      return UserProfileController(userService);
+      final authService = ref.watch(authServiceProvider);
+      return UserProfileController(userService, authService);
     });
 
 final storeProfileControllerProvider =
@@ -97,7 +113,7 @@ final storeControllerProvider =
 final productControllerProvider =
     StateNotifierProvider<ProductController, ProductState>((ref) {
       final productService = ref.read(productServiceProvider);
-      return ProductController(productService, ref); // ✅ FIXED: added ref
+      return ProductController(productService, ref);
     });
 
 final ordersControllerProvider =
@@ -106,7 +122,6 @@ final ordersControllerProvider =
       return OrdersController(orderService, ref);
     });
 
-/// Provider global
 final searchProductsControllerProvider =
     StateNotifierProvider<SearchProductsController, SearchProductsState>((ref) {
       final productService = ref.read(productServiceProvider);
@@ -116,8 +131,12 @@ final searchProductsControllerProvider =
 final productsStoreControllerProvider = StateNotifierProvider.autoDispose
     .family<ProductsStoreController, ProductState, int>((ref, storeId) {
       final productService = ref.read(productServiceProvider);
-      return ProductsStoreController(productService, storeId, ref); // ✅ FIXED: added ref
+      return ProductsStoreController(productService, storeId, ref);
     });
+
+// ═══════════════════════════════════════════════════════════════════
+// CART PROVIDERS
+// ═══════════════════════════════════════════════════════════════════
 
 final cartControllerProvider = StateNotifierProvider<CartController, CartState>(
   (ref) {
@@ -125,15 +144,17 @@ final cartControllerProvider = StateNotifierProvider<CartController, CartState>(
   },
 );
 
-// Provider pour le total des articles
 final cartTotalItemsProvider = Provider<int>((ref) {
   return ref.watch(cartControllerProvider).totalItems;
 });
 
-// Provider pour le montant total
 final cartTotalAmountProvider = Provider<double>((ref) {
   return ref.watch(cartControllerProvider).totalAmount;
 });
+
+// ═══════════════════════════════════════════════════════════════════
+// STORE & VENDOR PROVIDERS
+// ═══════════════════════════════════════════════════════════════════
 
 final profileCompletedProvider = StateProvider<bool>((ref) => false);
 
@@ -147,7 +168,7 @@ final vendorOrdersControllerProvider =
       VendorOrdersState
     >((ref) {
       final repository = ref.watch(vendorOrdersRepositoryProvider);
-      return VendorOrdersController(repository, ref); // ✅ FIXED: added ref
+      return VendorOrdersController(repository, ref);
     });
 
 final manageProfileControllerProvider =
@@ -155,9 +176,10 @@ final manageProfileControllerProvider =
       (ref) => ManageProfileController(ref),
     );
 
-// ══════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════
 // GLOBAL LOADING
-// ══════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════
+
 class GlobalLoadingNotifier extends Notifier<bool> {
   @override
   bool build() => false;
@@ -168,25 +190,26 @@ class GlobalLoadingNotifier extends Notifier<bool> {
 
 final globalLoadingControllerProvider =
     NotifierProvider<GlobalLoadingNotifier, bool>(
-  () => GlobalLoadingNotifier(),
-);
+      () => GlobalLoadingNotifier(),
+    );
+
+// ═══════════════════════════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════════════════════════════
 
 final notificationsProvider =
     StateNotifierProvider<NotificationsNotifier, NotificationsState>(
-  (ref) => NotificationsNotifier(),
-);
+      (ref) => NotificationsNotifier(ref.read(notificationServiceProvider)),
+    );
 
-// Provider pour le badge de notification
 final unreadCountProvider = Provider<int>((ref) {
   return ref.watch(notificationsProvider).unreadCount;
 });
 
-// Provider pour les notifications filtrees
 final filteredNotificationsProvider = Provider<List<NotificationModel>>((ref) {
   return ref.watch(notificationsProvider).filteredNotifications;
 });
 
-// ✅ FIXED: NotificationService is now properly imported and typed
 final notificationServiceProvider = Provider<NotificationService>((ref) {
-  return NotificationService(ref);
+  return NotificationService(ref, apiUrl: _defaultAPIUrlWP);
 });

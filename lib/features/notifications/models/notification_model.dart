@@ -1,25 +1,25 @@
 // lib/features/notifications/models/notification_model.dart
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 enum NotificationType {
   // Customer notifications
-  newProduct,      // Nouveau produit ajouté (pour les clients)
-  orderStatus,     // Changement de statut de commande (pour les clients)
+  newProduct, // Nouveau produit ajouté (pour les clients)
+  orderStatus, // Changement de statut de commande (pour les clients)
   paymentReceived, // Paiement reçu (pour les clients)
-  promotion,       // Promotion spéciale (pour les clients)
-  
+  promotion, // Promotion spéciale (pour les clients)
   // Store owner / Vendor notifications
-  newOrder,        // Nouvelle commande reçue (pour les vendeurs)
-  orderCancelled,  // Commande annulée (pour les vendeurs)
-  orderCompleted,  // Commande terminée (pour les vendeurs)
+  newOrder, // Nouvelle commande reçue (pour les vendeurs)
+  orderCancelled, // Commande annulée (pour les vendeurs)
+  orderCompleted, // Commande terminée (pour les vendeurs)
   productApproved, // Produit approuvé (pour les vendeurs)
   productRejected, // Produit rejeté (pour les vendeurs)
-  
   // Common
-  storeApproved,   // Magasin approuvé
-  storeRejected,   // Magasin rejeté
-  reminder,        // Rappel
-  system,          // Notification système
+  storeApproved, // Magasin approuvé
+  storeRejected, // Magasin rejeté
+  reminder, // Rappel
+  system, // Notification système
 }
 
 extension NotificationTypeExtension on NotificationType {
@@ -115,7 +115,7 @@ extension NotificationTypeExtension on NotificationType {
         return Colors.red;
     }
   }
-  
+
   // Determine if notification is for customer
   bool get isForCustomer {
     switch (this) {
@@ -128,7 +128,7 @@ extension NotificationTypeExtension on NotificationType {
         return false;
     }
   }
-  
+
   // Determine if notification is for vendor
   bool get isForVendor {
     switch (this) {
@@ -150,7 +150,8 @@ class NotificationModel {
   final String title;
   final String body;
   final String? imageUrl;
-  final Map<String, dynamic>? data; // Données supplémentaires (productId, orderId, etc.)
+  final Map<String, dynamic>?
+  data; // Données supplémentaires (productId, orderId, etc.)
   final bool isRead;
   final DateTime createdAt;
   final DateTime? readAt;
@@ -223,35 +224,80 @@ class NotificationModel {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'type': type.name,
-        'title': title,
-        'body': body,
-        'imageUrl': imageUrl,
-        'data': data,
-        'isRead': isRead,
-        'createdAt': createdAt.toIso8601String(),
-        'readAt': readAt?.toIso8601String(),
-        'targetUserId': targetUserId,
-        'targetUserType': targetUserType,
-      };
+    'id': id,
+    'type': type.name,
+    'title': title,
+    'body': body,
+    'imageUrl': imageUrl,
+    'data': data,
+    'isRead': isRead,
+    'createdAt': createdAt.toIso8601String(),
+    'readAt': readAt?.toIso8601String(),
+    'targetUserId': targetUserId,
+    'targetUserType': targetUserType,
+  };
+
+  static bool _parseBool(dynamic value) {
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    if (value is String) {
+      final normalized = value.toLowerCase();
+      return normalized == 'true' || normalized == '1';
+    }
+    return false;
+  }
+
+  static Map<String, dynamic>? _parseData(dynamic value) {
+    if (value == null) return null;
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    if (value is String && value.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(value);
+        if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      } catch (_) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  static DateTime _parseDate(dynamic value) {
+    if (value is DateTime) return value;
+    if (value is String) {
+      return DateTime.tryParse(value) ?? DateTime.now();
+    }
+    return DateTime.now();
+  }
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
+    final typeValue = (json['type'] ?? 'system').toString();
+    final idValue = (json['id'] ?? json['notificationId'] ?? json['_id'] ?? '')
+        .toString();
+
     return NotificationModel(
-      id: json['id'] as String,
+      id: idValue.isNotEmpty
+          ? idValue
+          : DateTime.now().microsecondsSinceEpoch.toString(),
       type: NotificationType.values.firstWhere(
-        (e) => e.name == json['type'],
+        (e) => e.name == typeValue,
         orElse: () => NotificationType.system,
       ),
-      title: json['title'] as String,
-      body: json['body'] as String,
-      imageUrl: json['imageUrl'] as String?,
-      data: json['data'] as Map<String, dynamic>?,
-      isRead: json['isRead'] as bool? ?? false,
-      createdAt: DateTime.parse(json['createdAt'] as String),
-      readAt: json['readAt'] != null ? DateTime.parse(json['readAt'] as String) : null,
-      targetUserId: json['targetUserId'] as String?,
-      targetUserType: json['targetUserType'] as String?,
+      title: (json['title'] ?? '').toString(),
+      body: (json['body'] ?? json['message'] ?? '').toString(),
+      imageUrl: (json['imageUrl'] ?? json['image_url'])?.toString(),
+      data: _parseData(json['data']),
+      isRead: _parseBool(json['isRead'] ?? json['is_read'] ?? json['read']),
+      createdAt: _parseDate(
+        json['createdAt'] ?? json['created_at'] ?? json['date'],
+      ),
+      readAt: json['readAt'] != null || json['read_at'] != null
+          ? _parseDate(json['readAt'] ?? json['read_at'])
+          : null,
+      targetUserId: (json['targetUserId'] ?? json['target_user_id'])
+          ?.toString(),
+      targetUserType: (json['targetUserType'] ?? json['target_user_type'])
+          ?.toString(),
     );
   }
 }

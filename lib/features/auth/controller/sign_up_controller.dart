@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/legacy.dart';
 import '../../../services/auth_service.dart';
+import '../../../services/email_service.dart';
 import '../models/signup_form_vendor.dart';
 
 class SignUpState {
@@ -32,39 +33,59 @@ class SignUpController extends StateNotifier<SignUpState> {
   SignUpController(this._authService) : super(SignUpState());
 
   Future<void> signUp(
-      String email,
-      String password,
-      String firstName,
-      String lastName,
-      String userName,
-      ) async {
+    String email,
+    String password,
+    String firstName,
+    String lastName,
+    String userName,
+  ) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final response =
-      await _authService.register(email, password, firstName, lastName, userName);
+      final response = await _authService.register(
+        email,
+        password,
+        firstName,
+        lastName,
+        userName,
+      );
+
+      if (response.success) {
+        // fire-and-forget, don't block registration on email failure
+        EmailService.sendWelcomeEmail(
+          toEmail: email,
+          userName: '$firstName $lastName',
+        ).catchError((_) {});
+      }
 
       state = state.copyWith(isLoading: false, registerResponse: response);
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString().replaceFirst("Exception: ", ""),);
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.toString().replaceFirst("Exception: ", ""),
+      );
     }
   }
 
-
-  Future<void> signUpVendor(
-      SignupVendorForm vendorForm
-      ) async {
+  Future<void> signUpVendor(SignupVendorForm vendorForm) async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      final response =
-      await _authService.registerVendor(vendorForm);
+      final response = await _authService.registerVendor(vendorForm);
+
+      if (response.success) {
+        EmailService.sendWelcomeEmail(
+          toEmail: vendorForm.email,
+          userName: vendorForm.firstName.isNotEmpty
+              ? '${vendorForm.firstName} ${vendorForm.lastName}'
+              : vendorForm.username,
+        ).catchError((_) {});
+      }
 
       state = state.copyWith(isLoading: false, registerResponse: response);
     } catch (e) {
-      state = state.copyWith(isLoading: false, errorMessage: e.toString().replaceFirst("Exception: ", ""),);
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: e.toString().replaceFirst("Exception: ", ""),
+      );
     }
   }
-
-
 }
-
-

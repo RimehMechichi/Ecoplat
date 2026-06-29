@@ -3,7 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import '../../core/core.dart';
-
+import 'features/Welcome_main/main_screen_user.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,59 +25,41 @@ class MyApp extends ConsumerStatefulWidget {
 }
 
 class _MyAppState extends ConsumerState<MyApp> {
-  bool _isLoading = true;
-  bool _initialized = false;
+  bool _sessionRestored = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_initialized && mounted) {
-        _initialized = true;
-        _loadUser();
-      }
+      _restoreSession();
     });
   }
 
-  Future<void> _loadUser() async {
-    if (!mounted) return;
-    
+  Future<void> _restoreSession() async {
     try {
       await ref.read(signInControllerProvider.notifier).loadUser();
     } catch (e) {
-      logger.e("Error loading user: $e");
+      logger.e("Error restoring session: $e");
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _sessionRestored = true);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
-    final authState = ref.watch(signInControllerProvider);
 
-    // Show loading while initializing
-    if (_isLoading && authState.isLoading) {
+    if (!_sessionRestored) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: AppStrings.appName,
         theme: AppTheme.lightTheme,
         darkTheme: AppTheme.darkTheme,
         themeMode: themeMode,
-        // ✅ Add routes here
-        initialRoute: AppRoutes.welcome,
-        routes: AppRoutes.routes,
-        onGenerateRoute: (settings) {
-          // Handle dynamic routes if needed
-          return null;
-        },
         home: const Scaffold(
           body: Center(
-            child: CircularProgressIndicator(),
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+            ),
           ),
         ),
       );
@@ -89,22 +71,10 @@ class _MyAppState extends ConsumerState<MyApp> {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
-      // ✅ Add routes here
-      initialRoute: AppRoutes.welcome,
       routes: AppRoutes.routes,
-      onGenerateRoute: (settings) {
-        // Handle dynamic routes with parameters if needed
-        // Example:
-        // if (settings.name == '/product-details') {
-        //   final productId = settings.arguments as String;
-        //   return MaterialPageRoute(
-        //     builder: (context) => ProductDetailsScreen(productId: productId),
-        //   );
-        // }
-        return null;
-      },
-      // Remove this if you want to use routes only
-      // home: const MainScreenUser(),
+      onGenerateRoute: (settings) => null,
+      // ✅ Always start here — it routes to the right screen based on auth state
+      home: const AppRouter(),
     );
   }
 }

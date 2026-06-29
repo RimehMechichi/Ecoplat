@@ -4,8 +4,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ecoplat/core/core.dart';
-import 'package:ecoplat/features/Welcome_main/main_screen.dart';
-import 'package:ecoplat/services/auth_local_storage.dart';
+import 'package:ecoplat/features/Welcome_main/client_nav_bar.dart';
+import 'package:ecoplat/core/constants/auth_local_storage.dart';
 
 class LocationPermissionScreen extends StatefulWidget {
   const LocationPermissionScreen({super.key});

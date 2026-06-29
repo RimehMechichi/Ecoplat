@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-import '../../../../services/auth_local_storage.dart';
+import '../../../../core/constants/auth_local_storage.dart';
 import '../../../../core/utils/logger.dart';
 import '../model/store_stats.dart';
 
@@ -12,13 +12,12 @@ class DashboardRepository {
 
   Future<StoreStats> fetchStoreStats() async {
     try {
-      // Get authentication token
-      final user = await AuthLocalStorage.getUser();
-      if (user == null || user.token.isEmpty) {
+      // ✅ FIXED: Get token directly from AuthLocalStorage
+      final token = await AuthLocalStorage.getToken();
+      if (token == null || token.isEmpty) {
         throw Exception('User not authenticated');
       }
 
-      final token = user.token;
       final headers = {
         'Authorization': 'Bearer $token',
         'Accept': 'application/json',

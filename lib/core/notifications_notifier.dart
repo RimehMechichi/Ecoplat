@@ -5,10 +5,13 @@ import '../features/notifications/states/notifications_state.dart';
 import 'constants/app_constants.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
-
+import '../services/notification_service.dart';
 
 class NotificationsNotifier extends StateNotifier<NotificationsState> {
-  NotificationsNotifier() : super(const NotificationsState()) {
+  final NotificationService? _notificationService;
+
+  NotificationsNotifier([this._notificationService])
+    : super(const NotificationsState()) {
     _loadNotifications();
   }
 
@@ -16,23 +19,34 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
   Future<void> _loadNotifications() async {
     try {
       state = state.copyWith(isLoading: true);
-      
+
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(AppConstants.notificationsStorageKey);
-      final unreadCount = prefs.getInt(AppConstants.unreadCountKey) ?? 0;
+
+      final localNotifications = <NotificationModel>[];
 
       if (raw != null && raw.isNotEmpty) {
         final List<dynamic> decoded = jsonDecode(raw);
-        final notifications = decoded
-            .map((e) => NotificationModel.fromJson(e as Map<String, dynamic>))
-            .toList()
-            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        localNotifications.addAll(
+          decoded
+              .map((e) => NotificationModel.fromJson(e as Map<String, dynamic>))
+              .toList(),
+        );
+      }
 
+      final remoteNotifications = await _loadRemoteNotifications();
+      final notifications = _mergeNotifications(
+        localNotifications,
+        remoteNotifications,
+      )..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+      if (notifications.isNotEmpty) {
         state = state.copyWith(
           notifications: notifications,
           isLoading: false,
-          unreadCount: unreadCount,
+          unreadCount: notifications.where((n) => !n.isRead).length,
         );
+        await _save();
       } else {
         // Sample notifications for testing
         final samples = _getSampleNotifications();
@@ -51,11 +65,37 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
     }
   }
 
+  Future<List<NotificationModel>> _loadRemoteNotifications() async {
+    try {
+      final rawNotifications =
+          await _notificationService?.getMyNotifications() ?? [];
+      return rawNotifications.map(NotificationModel.fromJson).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  List<NotificationModel> _mergeNotifications(
+    List<NotificationModel> localNotifications,
+    List<NotificationModel> remoteNotifications,
+  ) {
+    final byId = <String, NotificationModel>{};
+    for (final notification in localNotifications) {
+      byId[notification.id] = notification;
+    }
+    for (final notification in remoteNotifications) {
+      byId[notification.id] = notification;
+    }
+    return byId.values.toList();
+  }
+
   // ── Save ──
   Future<void> _save() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final jsonString = jsonEncode(state.notifications.map((n) => n.toJson()).toList());
+      final jsonString = jsonEncode(
+        state.notifications.map((n) => n.toJson()).toList(),
+      );
       await prefs.setString(AppConstants.notificationsStorageKey, jsonString);
       await prefs.setInt(AppConstants.unreadCountKey, state.unreadCount);
     } catch (e) {
@@ -72,7 +112,8 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
         id: '1',
         type: NotificationType.newProduct,
         title: 'Nouveau produit disponible !',
-        body: 'Le vendeur "Bio Tunis" a ajouté un nouveau produit : "Huile d\'olive bio"',
+        body:
+            'Le vendeur "Bio Tunis" a ajouté un nouveau produit : "Huile d\'olive bio"',
         imageUrl: null,
         data: {'productId': '123', 'storeId': '456'},
         isRead: false,
@@ -94,22 +135,28 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
         id: '5',
         type: NotificationType.promotion,
         title: 'Promotion spéciale !',
-        body: 'Profitez de 20% de réduction sur tous les produits bio jusqu\'à la fin du mois',
+        body:
+            'Profitez de 20% de réduction sur tous les produits bio jusqu\'à la fin du mois',
         imageUrl: null,
         data: {'promoCode': 'BIO20'},
         isRead: false,
         createdAt: now.subtract(const Duration(days: 2)),
         targetUserType: 'customer',
       ),
-      
+
       // Vendor notifications
       NotificationModel(
         id: '2',
         type: NotificationType.newOrder,
         title: 'Nouvelle commande reçue !',
-        body: 'Vous avez reçu une nouvelle commande #ORD-2024-001 de Ahmed Ben Ali pour 45.00 TND',
+        body:
+            'Vous avez reçu une nouvelle commande #ORD-2024-001 de Ahmed Ben Ali pour 45.00 TND',
         imageUrl: null,
-        data: {'orderId': 'ORD-2024-001', 'customerName': 'Ahmed Ben Ali', 'totalAmount': '45.00'},
+        data: {
+          'orderId': 'ORD-2024-001',
+          'customerName': 'Ahmed Ben Ali',
+          'totalAmount': '45.00',
+        },
         isRead: false,
         createdAt: now.subtract(const Duration(hours: 1)),
         targetUserType: 'vendor',
@@ -118,7 +165,8 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
         id: '4',
         type: NotificationType.paymentReceived,
         title: 'Paiement reçu',
-        body: 'Le paiement de 45.00 TND a été reçu pour la commande #ORD-2024-001',
+        body:
+            'Le paiement de 45.00 TND a été reçu pour la commande #ORD-2024-001',
         imageUrl: null,
         data: {'orderId': 'ORD-2024-001', 'amount': '45.00'},
         isRead: true,
@@ -134,12 +182,12 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
   Future<void> addNotification(NotificationModel notification) async {
     try {
       final updated = [notification, ...state.notifications];
-      
+
       state = state.copyWith(
         notifications: updated,
         unreadCount: state.unreadCount + (notification.isRead ? 0 : 1),
       );
-      
+
       await _save();
     } catch (e) {
       // Handle error
@@ -160,7 +208,8 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       type: NotificationType.newProduct,
       title: 'Nouveau produit disponible !',
-      body: 'Le vendeur "$storeName" a ajouté un nouveau produit : "$productName"',
+      body:
+          'Le vendeur "$storeName" a ajouté un nouveau produit : "$productName"',
       data: {'productId': productId, 'storeId': storeId},
       isRead: false,
       createdAt: DateTime.now(),
@@ -204,8 +253,13 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       type: NotificationType.newOrder,
       title: 'Nouvelle commande reçue !',
-      body: 'Vous avez reçu une nouvelle commande #$orderId de $customerName pour ${totalAmount.toStringAsFixed(2)} TND',
-      data: {'orderId': orderId, 'customerName': customerName, 'totalAmount': totalAmount},
+      body:
+          'Vous avez reçu une nouvelle commande #$orderId de $customerName pour ${totalAmount.toStringAsFixed(2)} TND',
+      data: {
+        'orderId': orderId,
+        'customerName': customerName,
+        'totalAmount': totalAmount,
+      },
       isRead: false,
       createdAt: DateTime.now(),
       targetUserId: vendorId,
@@ -244,7 +298,8 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       type: NotificationType.orderCompleted,
       title: 'Commande terminée',
-      body: 'La commande #$orderId de $customerName a été marquée comme terminée',
+      body:
+          'La commande #$orderId de $customerName a été marquée comme terminée',
       data: {'orderId': orderId, 'customerName': customerName},
       isRead: false,
       createdAt: DateTime.now(),
@@ -265,8 +320,13 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       type: NotificationType.paymentReceived,
       title: 'Paiement reçu !',
-      body: 'Le paiement de ${amount.toStringAsFixed(2)} TND a été reçu de $customerName pour la commande #$orderId',
-      data: {'orderId': orderId, 'amount': amount.toStringAsFixed(2), 'customerName': customerName},
+      body:
+          'Le paiement de ${amount.toStringAsFixed(2)} TND a été reçu de $customerName pour la commande #$orderId',
+      data: {
+        'orderId': orderId,
+        'amount': amount.toStringAsFixed(2),
+        'customerName': customerName,
+      },
       isRead: false,
       createdAt: DateTime.now(),
       targetUserId: vendorId,
@@ -285,7 +345,8 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       type: NotificationType.productApproved,
       title: 'Produit approuvé !',
-      body: 'Votre produit "$productName" a été approuvé et est maintenant disponible',
+      body:
+          'Votre produit "$productName" a été approuvé et est maintenant disponible',
       data: {'productId': productId, 'productName': productName},
       isRead: false,
       createdAt: DateTime.now(),
@@ -306,8 +367,13 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       type: NotificationType.productRejected,
       title: 'Produit rejeté',
-      body: 'Votre produit "$productName" a été rejeté${reason != null ? ' : $reason' : ''}',
-      data: {'productId': productId, 'productName': productName, 'reason': reason},
+      body:
+          'Votre produit "$productName" a été rejeté${reason != null ? ' : $reason' : ''}',
+      data: {
+        'productId': productId,
+        'productName': productName,
+        'reason': reason,
+      },
       isRead: false,
       createdAt: DateTime.now(),
       targetUserId: vendorId,
@@ -343,17 +409,20 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
 
   // Get notifications for customer
   List<NotificationModel> getCustomerNotifications() {
-    return state.notifications.where((n) => 
-      n.targetUserType == 'customer' || 
-      n.targetUserType == null // Fallback for old notifications
-    ).toList();
+    return state.notifications
+        .where(
+          (n) =>
+              n.targetUserType == 'customer' ||
+              n.targetUserType == null, // Fallback for old notifications
+        )
+        .toList();
   }
 
   // Get notifications for vendor
   List<NotificationModel> getVendorNotifications() {
-    return state.notifications.where((n) => 
-      n.targetUserType == 'vendor'
-    ).toList();
+    return state.notifications
+        .where((n) => n.targetUserType == 'vendor')
+        .toList();
   }
 
   // Get notifications filtered by user type
@@ -376,11 +445,8 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
 
       final unreadCount = updated.where((n) => !n.isRead).length;
 
-      state = state.copyWith(
-        notifications: updated,
-        unreadCount: unreadCount,
-      );
-      
+      state = state.copyWith(notifications: updated, unreadCount: unreadCount);
+
       await _save();
     } catch (e) {
       // Handle error
@@ -393,11 +459,8 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
         return n.copyWith(isRead: true, readAt: DateTime.now());
       }).toList();
 
-      state = state.copyWith(
-        notifications: updated,
-        unreadCount: 0,
-      );
-      
+      state = state.copyWith(notifications: updated, unreadCount: 0);
+
       await _save();
     } catch (e) {
       // Handle error
@@ -407,14 +470,11 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
   Future<void> deleteNotification(String id) async {
     try {
       final updated = state.notifications.where((n) => n.id != id).toList();
-      
+
       final unreadCount = updated.where((n) => !n.isRead).length;
 
-      state = state.copyWith(
-        notifications: updated,
-        unreadCount: unreadCount,
-      );
-      
+      state = state.copyWith(notifications: updated, unreadCount: unreadCount);
+
       await _save();
     } catch (e) {
       // Handle error
@@ -423,10 +483,7 @@ class NotificationsNotifier extends StateNotifier<NotificationsState> {
 
   Future<void> clearAllNotifications() async {
     try {
-      state = state.copyWith(
-        notifications: [],
-        unreadCount: 0,
-      );
+      state = state.copyWith(notifications: [], unreadCount: 0);
       await _save();
     } catch (e) {
       // Handle error

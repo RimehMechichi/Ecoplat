@@ -5,7 +5,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../core/core.dart';
 import '../../../services/location_service.dart';
-import '../../../services/auth_local_storage.dart';
+import '../../../core/constants/auth_local_storage.dart';
 import '../../../services/routing_service.dart';
 import '../../../core/errors/app_exceptions.dart';
 import '../../../core/errors/failure.dart';

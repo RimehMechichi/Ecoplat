@@ -6,6 +6,9 @@ class SignInState {
   final String? errorMessage;
   final String? userSpace;
 
+  // Convenience getter
+  bool get hasStore => authResponse?.hasStore ?? false;
+
   const SignInState({
     this.isLoading = false,
     this.authResponse,

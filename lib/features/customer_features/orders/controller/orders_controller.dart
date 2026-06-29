@@ -18,11 +18,16 @@ class OrdersController extends StateNotifier<OrdersState> {
 
   Future<void> _init() async {
     try {
-      final userId = ref.read(signInControllerProvider).authResponse?.userId;
-      if (userId != null) {
-        await loadOrders(userId);
-      } else {
+      final authState = ref.read(signInControllerProvider);
+      final authResponse = authState.authResponse;
+      final isCustomer = authResponse != null && !authResponse.hasStore;
+
+      if (authResponse == null) {
         state = state.copyWith(loading: false, error: 'User not signed in');
+      } else if (isCustomer) {
+        await loadOrders(authResponse.userId);
+      } else {
+        state = OrdersState(loading: false, orders: const []);
       }
     } catch (e) {
       state = state.copyWith(loading: false, error: e.toString());
@@ -30,13 +35,29 @@ class OrdersController extends StateNotifier<OrdersState> {
   }
 
   Future<void> loadOrders(int customerId) async {
-    state = state.copyWith(loading: true, error: null);
+    final shouldClearOrders =
+        state.loadedCustomerId != null && state.loadedCustomerId != customerId;
+
+    state = state.copyWith(
+      loading: true,
+      orders: shouldClearOrders ? const [] : null,
+      error: null,
+    );
     try {
       final orders = await service.getOrdersByCustomerId(customerId);
-      state = state.copyWith(loading: false, orders: orders);
+      state = state.copyWith(
+        loading: false,
+        orders: orders,
+        loadedCustomerId: customerId,
+      );
     } catch (e) {
       state = state.copyWith(loading: false, error: e.toString());
     }
+  }
+
+  Future<void> ensureLoadedForCustomer(int customerId) async {
+    if (state.loading || state.loadedCustomerId == customerId) return;
+    await loadOrders(customerId);
   }
 
   Future<void> addOrder(OrderEntity order) async {
@@ -82,6 +103,7 @@ class OrdersController extends StateNotifier<OrdersState> {
       state = state.copyWith(
         loading: false,
         orders: [...state.orders, newOrder],
+        loadedCustomerId: order.customerId,
         error: null,
       );
     } catch (e) {

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../store_features/products/models/product.dart';
 import '../../../../services/products_service.dart';
@@ -8,6 +9,11 @@ import '../state/product_state.dart';
 import '../../../../core/providers/providers.dart';
 
 class ProductController extends StateNotifier<ProductState> {
+  static const String _seenProductIdsKey = 'ecoplat_seen_product_ids';
+  static const String _seenProductsInitializedKey =
+      'ecoplat_seen_products_initialized';
+  static const int _firstSyncNotificationLimit = 1;
+
   final ProductService _productService;
   final Ref _ref;
 
@@ -30,8 +36,8 @@ class ProductController extends StateNotifier<ProductState> {
 
       // ✅ FIXED: Pass parameters positionally, not as named parameters
       final product = await _productService.createProduct(
-        productData,  // First positional argument
-        token,        // Second positional argument
+        productData, // First positional argument
+        token, // Second positional argument
       );
 
       // ✅ NOTIFICATION: Notify customers about new product
@@ -53,10 +59,7 @@ class ProductController extends StateNotifier<ProductState> {
         error: null,
       );
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
 
@@ -72,6 +75,10 @@ class ProductController extends StateNotifier<ProductState> {
         page: nextPage,
         status: 'publish',
       );
+
+      if (!loadMore) {
+        await _notifyCustomerAboutNewProducts(products);
+      }
 
       state = state.copyWith(
         products: loadMore ? [...state.products, ...products] : products,
@@ -118,8 +125,7 @@ class ProductController extends StateNotifier<ProductState> {
     state = state.copyWith(isLoading: true, error: '');
 
     try {
-      final products =
-          await _productService.getProductsByCategory(categoryId);
+      final products = await _productService.getProductsByCategory(categoryId);
       state = state.copyWith(
         products: products,
         isLoading: false,
@@ -175,5 +181,60 @@ class ProductController extends StateNotifier<ProductState> {
 
   void clearSearch() {
     state = state.copyWith(products: []);
+  }
+
+  Future<void> _notifyCustomerAboutNewProducts(List<Product> products) async {
+    try {
+      final authResponse = _ref.read(signInControllerProvider).authResponse;
+      if (authResponse?.hasStore == true) return;
+
+      final publishedProducts = products
+          .where((product) => product.id != 0 && product.status == 'publish')
+          .toList();
+      if (publishedProducts.isEmpty) return;
+
+      final prefs = await SharedPreferences.getInstance();
+      final seenIds = (prefs.getStringList(_seenProductIdsKey) ?? []).toSet();
+      final hasInitialized =
+          prefs.getBool(_seenProductsInitializedKey) ?? false;
+
+      final unseenProducts = publishedProducts
+          .where((product) => !seenIds.contains(product.id.toString()))
+          .toList();
+
+      if (unseenProducts.isNotEmpty) {
+        final productsToNotify = hasInitialized
+            ? unseenProducts
+            : unseenProducts.take(_firstSyncNotificationLimit);
+
+        final notifier = _ref.read(notificationsProvider.notifier);
+        for (final product in productsToNotify) {
+          await notifier.notifyCustomersNewProduct(
+            productName: product.name,
+            storeName: _storeNameFor(product),
+            productId: product.id.toString(),
+            storeId: product.store.id.toString(),
+            customerId: authResponse?.userId.toString(),
+          );
+        }
+      }
+
+      seenIds.addAll(publishedProducts.map((product) => product.id.toString()));
+      await prefs.setStringList(_seenProductIdsKey, seenIds.toList());
+      await prefs.setBool(_seenProductsInitializedKey, true);
+    } catch (e) {
+      debugPrint('New product notification detection error: $e');
+    }
+  }
+
+  String _storeNameFor(Product product) {
+    if (product.store.storeName.isNotEmpty) {
+      return product.store.storeName;
+    }
+    final fullName = product.store.fullName.trim();
+    if (fullName.isNotEmpty) {
+      return fullName;
+    }
+    return 'Magasin';
   }
 }

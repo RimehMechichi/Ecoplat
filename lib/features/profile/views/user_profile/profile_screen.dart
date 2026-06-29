@@ -2,98 +2,83 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
 import 'account_screen.dart';
-import '../../../auth/views/sign_in_screen.dart';
-import '../../../Welcome_main/main_screen.dart';
 import '../../views/privacy_policy_screen.dart';
-//import 'package:ecoplat/features/store_features/profile/views/store_profile_edit_screen.dart';
-//import 'package:ecoplat/features/auth/controller/sign_in_controller.dart';
 import '../../controller/manage_profile.dart';
 import '../../../paiement/views/payment_methods_screen.dart';
+import '../../../auth/controller/sign_in_controller.dart';
+import '../../../Welcome_main/main_screen_user.dart';
+import '../../../customer_features/orders/state/order_state.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
-  const ProfileScreen({super.key});
+  final bool showCustomerOrderStats;
+
+  const ProfileScreen({super.key, this.showCustomerOrderStats = true});
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  bool _isDataLoaded = false;
-  bool _isLoading = false;
-
   @override
   void initState() {
     super.initState();
-    _loadUserData();
-  }
-
-  void _loadUserData() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_isDataLoaded || _isLoading) return;
-
-      final existingUser = ref.read(userProfileControllerProvider).user;
-      if (existingUser != null) {
-        _isDataLoaded = true;
-        return;
-      }
-
-      final authState = ref.read(signInControllerProvider);
-      final authResponse = authState.authResponse;
-
-      if (authResponse != null && authResponse.token.isNotEmpty) {
-        _isLoading = true;
-        _loadUserByToken(authResponse.token);
-      }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _loadUserData();
+      await _loadCustomerOrdersForProfile();
     });
   }
 
-  void _loadUserByToken(String token) {
-    logger.d("Loading user by token using /wp/v2/users/me");
-    
-    ref.read(userProfileControllerProvider.notifier)
-        .loadUser(0, token)
-        .then((_) {
-          _isDataLoaded = true;
-          _isLoading = false;
-          logger.d("✅ User loaded successfully");
-        })
-        .catchError((e) {
-          logger.e("❌ Error loading user by token: $e");
-          _isLoading = false;
-          _isDataLoaded = true;
-        });
+  Future<void> _loadUserData() async {
+    // Already loaded — skip
+    final alreadyLoaded = ref.read(userProfileControllerProvider).user != null;
+    if (alreadyLoaded) return;
+
+    final token =
+        ref.read(signInControllerProvider).authResponse?.token ??
+        await AuthLocalStorage.getToken();
+
+    if (token == null || token.isEmpty) {
+      logger.w('⚠️ No token available, cannot load user');
+      return;
+    }
+
+    logger.d('🔄 Loading user profile...');
+    await ref.read(userProfileControllerProvider.notifier).loadUser(0, token);
+  }
+
+  Future<void> _loadCustomerOrdersForProfile() async {
+    if (!widget.showCustomerOrderStats) return;
+
+    final authResponse = ref.read(signInControllerProvider).authResponse;
+    if (authResponse == null ||
+        authResponse.hasStore ||
+        authResponse.userId <= 0) {
+      return;
+    }
+
+    await ref
+        .read(ordersControllerProvider.notifier)
+        .ensureLoadedForCustomer(authResponse.userId);
   }
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(
-      signInControllerProvider,
-      (previous, next) {
-        if (!_isDataLoaded && !_isLoading && next.authResponse?.token.isNotEmpty == true) {
-          logger.d("ProfileScreen detected authResponse from provider. Loading user by token.");
-          _loadUserByToken(next.authResponse!.token);
-        }
-      },
-    );
-
-    final state = ref.watch(signInControllerProvider);
-    final controller = ref.read(signInControllerProvider.notifier);
+    final authState = ref.watch(signInControllerProvider);
+    final signInController = ref.read(signInControllerProvider.notifier);
     final profileState = ref.watch(manageProfileControllerProvider);
-    final profileController = ref.read(manageProfileControllerProvider.notifier);
-
+    final profileController = ref.read(
+      manageProfileControllerProvider.notifier,
+    );
     final userState = ref.watch(userProfileControllerProvider);
     final user = userState.user;
 
-    logger.d(
-      "🔍 ProfileScreen build: userId=${state.authResponse?.userId}, hasStore=${state.authResponse?.hasStore}",
-    );
+    final hasStore = authState.authResponse?.hasStore ?? false;
+    final shouldShowCustomerOrderStats =
+        widget.showCustomerOrderStats && !hasStore;
+    final ordersState = shouldShowCustomerOrderStats
+        ? ref.watch(ordersControllerProvider)
+        : null;
 
-    final displayName = user?.fullName ?? state.authResponse?.userDisplayName ?? AppStrings.guest;
-    final userEmail = state.authResponse?.userEmail ?? AppStrings.noEmail;
-    final hasStore = state.authResponse?.hasStore ?? false;
-
-    // Stats - using hardcoded values since they're not in the User model
-    const ordersCount = 12;
     const favouritesCount = 4;
     const ecoPoints = 238;
 
@@ -104,20 +89,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              displayName,
+              user?.fullName ?? AppStrings.guest,
               style: AppTextStyles.headline5.copyWith(
                 fontWeight: FontWeight.bold,
               ),
             ),
-            Row(
-              children: [
-                IconButton(
-                  icon: const Icon(Icons.notifications_outlined),
-                  onPressed: () {
-                    AppRoutes.navigateTo(context, AppRoutes.notifications);
-                  },
-                ),
-              ],
+            IconButton(
+              icon: const Icon(Icons.notifications_outlined),
+              onPressed: () {
+                AppRoutes.navigateTo(context, AppRoutes.notifications);
+              },
             ),
           ],
         ),
@@ -125,8 +106,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black,
       ),
-      body: (userState.isLoading && user == null) || _isLoading
+      body: userState.isLoading
           ? const Center(child: CircularProgressIndicator())
+          : userState.error != null && user == null
+          ? _buildErrorState(userState.error!)
           : SingleChildScrollView(
               child: Column(
                 children: [
@@ -144,9 +127,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           radius: 35,
                           backgroundColor: AppColors.primary,
                           child: Text(
-                            displayName.isNotEmpty
-                                ? displayName.substring(0, 1).toUpperCase()
-                                : '?',
+                            (user?.fullName ?? AppStrings.guest)
+                                .substring(0, 1)
+                                .toUpperCase(),
                             style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.bold,
@@ -161,10 +144,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             children: [
                               Row(
                                 children: [
-                                  Text(
-                                    displayName,
-                                    style: AppTextStyles.headline6.copyWith(
-                                      fontWeight: FontWeight.bold,
+                                  Flexible(
+                                    child: Text(
+                                      user?.fullName ?? AppStrings.guest,
+                                      style: AppTextStyles.headline6.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -190,7 +176,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                userEmail,
+                                user?.email ?? AppStrings.noEmail,
                                 style: AppTextStyles.bodySmall.copyWith(
                                   color: AppColors.textSecondary,
                                 ),
@@ -202,23 +188,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
 
-                  // Stats Row
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 16),
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F5),
-                      borderRadius: BorderRadius.circular(16),
+                  if (shouldShowCustomerOrderStats) ...[
+                    // Stats Row
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF5F5F5),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildStatItem(
+                            _ordersCountText(ordersState),
+                            'Orders',
+                          ),
+                        ],
+                      ),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildStatItem('$ordersCount', 'Orders'),
-                        _buildStatItem('$favouritesCount', 'Favourites'),
-                        _buildStatItem('$ecoPoints pts', 'Eco points'),
-                      ],
-                    ),
-                  ),
+                  ],
 
                   const SizedBox(height: 24),
 
@@ -239,11 +228,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     title: 'Payment methods',
                     onTap: () {
                       Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const PaymentMethodsScreen(),
-                            ),
-                      );                    
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PaymentMethodsScreen(),
+                        ),
+                      );
                     },
                   ),
 
@@ -313,44 +302,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
                   const SizedBox(height: 16),
 
-                  // Logout and Delete Account
+                  // Logout
                   _buildMenuItem(
                     icon: Icons.logout_outlined,
                     title: 'Log out',
                     iconColor: Colors.red,
                     textColor: Colors.red,
-                    onTap: () {
-                      controller.logout();
-                      if (!context.mounted) return;
-                      if (hasStore) {
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const SignInScreen(),
-                          ),
-                          (route) => false,
-                        );
-                      } else {
-                        Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const MainScreen(),
-                          ),
-                          (route) => false,
-                        );
-                      }
-                      ref.invalidate(signInControllerProvider);
-                    },
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.delete_outline,
-                    title: 'Delete account',
-                    iconColor: Colors.red,
-                    textColor: Colors.red,
-                    onTap: profileState.isLoading ? null : () {
-                      // Use a separate method to handle the async operation
-                      _handleDeleteAccount(context, profileController, state, hasStore);
-                    },
+                    onTap: () => _handleLogout(signInController, hasStore),
                   ),
 
                   const SizedBox(height: 32),
@@ -360,19 +318,44 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  // Helper method to handle delete account - using dynamic for state type
-  void _handleDeleteAccount(
-    BuildContext context,
-    ManageProfileController profileController,
-    dynamic state,
-    bool hasStore,
-  ) {
-    // Call the async method without awaiting it here
-    _deleteAccountAsync(context, profileController, state, hasStore);
+  Widget _buildErrorState(String error) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline, size: 48, color: Colors.red),
+          const SizedBox(height: 16),
+          Text(error, style: AppTextStyles.bodyMedium),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: _loadUserData,
+            child: const Text('Réessayer'),
+          ),
+        ],
+      ),
+    );
   }
 
-  // Async delete account logic
-  Future<void> _deleteAccountAsync(
+  // ✅ ADD THIS METHOD HERE
+  String _ordersCountText(OrdersState? ordersState) {
+    if (ordersState == null) return '0';
+    if (ordersState.loading) return '...';
+    if (ordersState.error != null) return '0';
+    return ordersState.orders.length.toString();
+  }
+
+  void _handleLogout(SignInController controller, bool hasStore) {
+    controller.logout();
+    if (!mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const AppRouter()),
+      (route) => false,
+    );
+    ref.invalidate(signInControllerProvider);
+  }
+
+  Future<void> _handleDeleteAccount(
     BuildContext context,
     ManageProfileController profileController,
     dynamic state,
@@ -401,9 +384,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         token: state.authResponse!.token,
       );
     } finally {
-      if (context.mounted) {
-        DialogService.hideLoadingDialog(context);
-      }
+      if (context.mounted) DialogService.hideLoadingDialog(context);
     }
 
     if (!context.mounted) return;
@@ -411,23 +392,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final error = ref.read(manageProfileControllerProvider).error;
 
     if (error == null) {
-      if (hasStore) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const SignInScreen(),
-          ),
-          (route) => false,
-        );
-      } else {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const MainScreen(),
-          ),
-          (route) => false,
-        );
-      }
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const AppRouter()),
+        (route) => false,
+      );
       ref.invalidate(signInControllerProvider);
     } else {
       SnackbarService.showError(context, error);
@@ -489,11 +458,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           fontWeight: FontWeight.w500,
         ),
       ),
-      trailing: const Icon(
-        Icons.chevron_right,
-        color: Colors.grey,
-        size: 20,
-      ),
+      trailing: const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       visualDensity: const VisualDensity(vertical: -2),

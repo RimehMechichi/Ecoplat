@@ -2,12 +2,11 @@ import 'dart:io';
 
 import '../../store_features/profile/views/complete_store_profile.dart';
 import '../components/sign_in_form.dart';
-import '../controller/sign_in_controller.dart';
 import '../views/sign_up_screen.dart';
 import '../views/sign_up_store.dart';
 
-import '../../Welcome_main/main_screen.dart';
-
+import '../../Welcome_main/client_nav_bar.dart';
+import '../state/sign_in_state.dart';
 import '../../store_features/tab_navigator.dart';
 import '../../Welcome_main/welcome_screen.dart';
 
@@ -15,8 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 
-import '../../../components/buttons/socal_button.dart';
-import '../../../components/welcome_text.dart';
 import '../../../core/core.dart';
 
 class SignInScreen extends ConsumerStatefulWidget {
@@ -28,9 +25,28 @@ class SignInScreen extends ConsumerStatefulWidget {
 }
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
+  bool _initialLoadDone = false;
+
   @override
   void initState() {
     super.initState();
+    // ✅ Try to restore session when screen loads
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _restoreSession();
+    });
+  }
+
+  Future<void> _restoreSession() async {
+    if (_initialLoadDone) return;
+    _initialLoadDone = true;
+
+    final token = await AuthLocalStorage.getToken();
+    if (token != null && token.isNotEmpty) {
+      logger.d('🔄 Restoring session on app start...');
+      await ref.read(signInControllerProvider.notifier).loadUser();
+    } else {
+      logger.d('ℹ️ No token found, user needs to login');
+    }
   }
 
   @override
@@ -38,45 +54,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final controller = ref.watch(signInControllerProvider);
 
     ref.listen<SignInState>(signInControllerProvider, (previous, next) async {
-      if (next.authResponse != null) {
-        logger.d("Auth response: ${next.authResponse?.userId}");
+      // ✅ Handle successful authentication
+      if (next.authResponse != null && next.authResponse != previous?.authResponse) {
+        logger.d("✅ Auth successful: userId=${next.authResponse?.userId}");
         ref.read(navIndexProvider.notifier).state = 0;
 
-        if (next.authResponse!.hasStore) {
-          logger.d("GO TO CHECK ACCOUNT STORE");
-
-          try {
-            final profileCompleted = ref.read(profileCompletedProvider);
-
-            if (!profileCompleted) {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const CompleteStoreProfile()),
-              );
-            } else {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (_) => const TabNavigatorStore()),
-              );
-            }
-          } catch (e) {
-            logger.e("Failed to load store: $e");
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(AppStrings.errorStoreProfileLoad),
-                backgroundColor: AppColors.error,
-              ),
-            );
-          }
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (_) => const MainScreen()),
-          );
-        }
+        // Handle navigation after login
+        _handleSuccessfulLogin(next);
       }
 
-      if (next.errorMessage != null) {
+      // Handle errors
+      if (next.errorMessage != null && next.errorMessage != previous?.errorMessage) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.errorMessage!),
@@ -85,6 +73,25 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         );
       }
     });
+
+    // ✅ Show loading while restoring session
+    if (controller.isLoading) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Restoring session...'),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // If already logged in, navigate away (will be handled by listener)
+    // This prevents showing login screen briefly
 
     return Scaffold(
       body: Center(
@@ -219,5 +226,49 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
         ),
       ),
     );
+  }
+
+  void _handleSuccessfulLogin(SignInState state) {
+    final response = state.authResponse!;
+    
+    // Clear any previous navigation to prevent duplicates
+    // Use WidgetsBinding to avoid calling during build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+
+      if (response.hasStore) {
+        logger.d("🏪 User has store, checking profile completion");
+
+        try {
+          final profileCompleted = ref.read(profileCompletedProvider);
+
+          if (!profileCompleted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const CompleteStoreProfile()),
+            );
+          } else {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const TabNavigatorStore()),
+            );
+          }
+        } catch (e) {
+          logger.e("Failed to load store: $e");
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(AppStrings.errorStoreProfileLoad),
+              backgroundColor: AppColors.error,
+            ),
+          );
+        }
+      } else {
+        logger.d("👤 User is customer, going to main screen");
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const MainScreen()),
+        );
+      }
+    });
   }
 }

@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
 import '../models/order.dart';
 import '../state/order_state.dart';
-import '../../../auth/controller/sign_in_controller.dart';
+import '../../../auth/state/sign_in_state.dart';
 
 class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
@@ -12,7 +12,7 @@ class OrdersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(ordersControllerProvider);
-    final stateAuth = ref.watch(signInControllerProvider); // SignInState
+    final stateAuth = ref.watch(signInControllerProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(AppStrings.orders), centerTitle: true),

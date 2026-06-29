@@ -3,8 +3,8 @@ import 'package:ecoplat/core/core.dart';
 
 import 'package:ecoplat/features/auth/views/sign_in_screen.dart';
 import 'package:ecoplat/features/localisation/views/location_permession_screen.dart';
-import 'package:ecoplat/features/Welcome_main/main_screen.dart';
-import 'package:ecoplat/services/auth_local_storage.dart';
+import 'package:ecoplat/features/Welcome_main/client_nav_bar.dart';
+import 'package:ecoplat/core/constants/auth_local_storage.dart';
 
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});

@@ -6,15 +6,15 @@ import 'base_service.dart';
 class UserService extends BaseService {
   UserService({required super.apiUrl});
 
+  // ── Get user (WP REST API) ────────────────────────────────────────────────
   Future<User> getUser(int id, String token) async {
     try {
-      final response = await get(
-        '/wp/v2/users/me',
-        token: token,
-      );
-      logger.d("Get User Response: ${response.data}");
+      final response = await get('/wp/v2/users/me?context=edit', token: token);
       if (response.statusCode == 200) {
-        return User.fromJson(response.data);
+        final data = response.data as Map<String, dynamic>;
+        // ✅ Also fetch billing phone from WooCommerce
+        final phone = await _getBillingPhone(id, token);
+        return User.fromJson({...data, 'phone': phone});
       } else {
         throw DioException(
           requestOptions: response.requestOptions,
@@ -32,20 +32,30 @@ class UserService extends BaseService {
     }
   }
 
+  // ── Fetch billing phone from WooCommerce ──────────────────────────────────
+  Future<String> _getBillingPhone(int userId, String token) async {
+    try {
+      final response = await get('/wc/v3/customers/$userId', token: token);
+      if (response.statusCode == 200) {
+        final data = response.data as Map<String, dynamic>;
+        return data['billing']?['phone'] ?? '';
+      }
+    } catch (e) {
+      logger.w('Could not fetch billing phone: $e');
+    }
+    return '';
+  }
+
+  // ── Update user name/meta (WP REST API) ───────────────────────────────────
   Future<User> updateUser(
     int id,
     Map<String, dynamic> data,
     String token,
   ) async {
     try {
-      final response = await post(
-        '/wp/v2/users/me',
-        data: data,
-        token: token,
-      );
-      logger.d("Update User Response: ${response.data}");
+      final response = await post('/wp/v2/users/me', data: data, token: token);
       if (response.statusCode == 200) {
-        return User.fromJson(response.data);
+        return User.fromJson(response.data as Map<String, dynamic>);
       } else {
         throw DioException(
           requestOptions: response.requestOptions,
@@ -63,14 +73,30 @@ class UserService extends BaseService {
     }
   }
 
+  // ── Update phone via WooCommerce billing ──────────────────────────────────
   Future<User> updatePhone(int id, String phone, String token) async {
     try {
-      final response = await post(
-        '/wp/v2/users/me',
-        data: {'meta': {'phone': phone}},
+      // ✅ Use WooCommerce customers endpoint — this is where phone lives
+      final response = await put(
+        '/wc/v3/customers/$id',
+        data: {
+          'billing': {'phone': phone},
+        },
         token: token,
       );
-      if (response.statusCode == 200) return User.fromJson(response.data);
+
+      if (response.statusCode == 200) {
+        // Fetch fresh WP user data and merge the phone in
+        final wpResponse = await get(
+          '/wp/v2/users/me?context=edit',
+          token: token,
+        );
+        if (wpResponse.statusCode == 200) {
+          final data = wpResponse.data as Map<String, dynamic>;
+          return User.fromJson({...data, 'phone': phone});
+        }
+      }
+
       throw DioException(
         requestOptions: response.requestOptions,
         response: response,

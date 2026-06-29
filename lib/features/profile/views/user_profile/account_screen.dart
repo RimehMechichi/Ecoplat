@@ -4,7 +4,7 @@ import 'package:ecoplat/core/core.dart';
 import 'package:ecoplat/features/profile/views/user_profile/change_password_screen.dart';
 import 'package:ecoplat/features/profile/views/user_profile/edit_profile_screen.dart';
 import 'package:ecoplat/features/paiement/views/payment_methods_screen.dart';
-import 'package:ecoplat/features/profile/views/user_profile/change_phone_screen.dart';
+//import 'package:ecoplat/features/profile/views/user_profile/change_phone_screen.dart';
 import 'package:ecoplat/features/auth/models/auth_response.dart';
 
 class AccountScreen extends ConsumerWidget {
@@ -17,10 +17,7 @@ class AccountScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          AppStrings.account,
-          style: AppTextStyles.headline5,
-        ),
+        title: Text(AppStrings.account, style: AppTextStyles.headline5),
         centerTitle: true,
       ),
       body: SingleChildScrollView(
@@ -70,7 +67,9 @@ class AccountScreen extends ConsumerWidget {
             radius: 40,
             backgroundColor: AppColors.primary,
             child: Text(
-              displayName.isNotEmpty ? displayName.substring(0, 1).toUpperCase() : '?',
+              displayName.isNotEmpty
+                  ? displayName.substring(0, 1).toUpperCase()
+                  : '?',
               style: const TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
@@ -83,10 +82,7 @@ class AccountScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  displayName,
-                  style: AppTextStyles.headline6,
-                ),
+                Text(displayName, style: AppTextStyles.headline6),
                 const SizedBox(height: AppDimensions.paddingXS),
                 Text(
                   email,
@@ -95,21 +91,6 @@ class AccountScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-          IconButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const EditProfileScreen(),
-                ),
-              );
-            },
-            icon: Icon(
-              Icons.edit,
-              color: AppColors.primary,
-              size: AppDimensions.iconL,
             ),
           ),
         ],
@@ -126,9 +107,7 @@ class AccountScreen extends ConsumerWidget {
         'onTap': () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (context) => const EditProfileScreen(),
-            ),
+            MaterialPageRoute(builder: (context) => const EditProfileScreen()),
           );
         },
       },
@@ -145,7 +124,7 @@ class AccountScreen extends ConsumerWidget {
           );
         },
       },
-      {
+      /* {
         'icon': Icons.phone_outlined,
         'title': AppStrings.changePhoneNumber,
         'subtitle': AppStrings.changePhoneNumberSubtitle,
@@ -157,16 +136,13 @@ class AccountScreen extends ConsumerWidget {
             ),
           );
         },
-      },
+      },*/
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          AppStrings.accountSettings,
-          style: AppTextStyles.headline6,
-        ),
+        Text(AppStrings.accountSettings, style: AppTextStyles.headline6),
         const SizedBox(height: AppDimensions.paddingM),
         Card(
           elevation: 0,
@@ -207,14 +183,8 @@ class AccountScreen extends ConsumerWidget {
             color: AppColors.primary,
             size: AppDimensions.iconL,
           ),
-          title: Text(
-            title,
-            style: AppTextStyles.bodyMedium,
-          ),
-          subtitle: Text(
-            subtitle,
-            style: AppTextStyles.bodySmall,
-          ),
+          title: Text(title, style: AppTextStyles.bodyMedium),
+          subtitle: Text(subtitle, style: AppTextStyles.bodySmall),
           trailing: Icon(
             Icons.arrow_forward_ios,
             size: AppDimensions.iconS,
@@ -234,10 +204,7 @@ class AccountScreen extends ConsumerWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              AppStrings.paymentMethods,
-              style: AppTextStyles.headline6,
-            ),
+            Text(AppStrings.paymentMethods, style: AppTextStyles.headline6),
             TextButton(
               onPressed: () {
                 Navigator.push(
@@ -302,9 +269,7 @@ class AccountScreen extends ConsumerWidget {
       children: [
         Text(
           AppStrings.dangerZone,
-          style: AppTextStyles.headline6.copyWith(
-            color: AppColors.error,
-          ),
+          style: AppTextStyles.headline6.copyWith(color: AppColors.error),
         ),
         const SizedBox(height: AppDimensions.paddingM),
         Card(
@@ -321,15 +286,11 @@ class AccountScreen extends ConsumerWidget {
             ),
             title: Text(
               AppStrings.deleteAccount,
-              style: AppTextStyles.bodyMedium.copyWith(
-                color: AppColors.error,
-              ),
+              style: AppTextStyles.bodyMedium.copyWith(color: AppColors.error),
             ),
             subtitle: Text(
               AppStrings.deleteAccountSubtitle,
-              style: AppTextStyles.bodySmall.copyWith(
-                color: AppColors.error,
-              ),
+              style: AppTextStyles.bodySmall.copyWith(color: AppColors.error),
             ),
             trailing: Icon(
               Icons.arrow_forward_ios,
@@ -349,9 +310,7 @@ class AccountScreen extends ConsumerWidget {
       builder: (context) => AlertDialog(
         title: Text(
           AppStrings.confirmDeleteAccount,
-          style: AppTextStyles.headline6.copyWith(
-            color: AppColors.error,
-          ),
+          style: AppTextStyles.headline6.copyWith(color: AppColors.error),
         ),
         content: Text(
           AppStrings.confirmDeleteAccountMessage,
@@ -374,16 +333,18 @@ class AccountScreen extends ConsumerWidget {
             onPressed: () async {
               Navigator.pop(context);
               // Call delete account logic here
-              final controller = ref.read(manageProfileControllerProvider.notifier);
+              final controller = ref.read(
+                manageProfileControllerProvider.notifier,
+              );
               final authState = ref.read(signInControllerProvider);
-              
+
               if (authState.authResponse != null) {
                 try {
                   await controller.deleteAccount(
                     userId: authState.authResponse!.userId,
                     token: authState.authResponse!.token,
                   );
-                  
+
                   if (context.mounted) {
                     SnackbarService.showSuccess(
                       context,

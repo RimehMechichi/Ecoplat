@@ -4,7 +4,7 @@ import '../model/store_stats.dart';
 import '../repository/dashboard_repository.dart';
 
 final dashboardControllerProvider =
-    StateNotifierProvider<DashboardController, AsyncValue<StoreStats>>((ref) {
+    StateNotifierProvider.autoDispose<DashboardController, AsyncValue<StoreStats>>((ref) {
       return DashboardController(ref.watch(dashboardRepositoryProvider));
     });
 

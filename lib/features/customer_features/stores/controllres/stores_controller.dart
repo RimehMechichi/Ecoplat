@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/legacy.dart';
 import '../../stores/models/store.dart';
 import '../../../../services/stores_service.dart';
-import '../../../../services/auth_local_storage.dart';
+import '../../../../core/constants/auth_local_storage.dart';
 import '../../../../core/utils/logger.dart';
 import '../../../../core/utils/distance.dart';
 import '../state/store_state.dart';
