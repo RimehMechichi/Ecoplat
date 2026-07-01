@@ -32,8 +32,7 @@ class _StoreProductEditScreenState
 
   String _status = 'publish';
 
-  bool _manageStock = false;
-  String _stockStatus = 'instock';
+  bool _manageStock = true;
   String _backorders = 'no';
   bool _soldIndividually = false;
 
@@ -55,15 +54,14 @@ class _StoreProductEditScreenState
     );
     _descriptionController = TextEditingController(text: p.cleanDescription);
     _stockQuantityController = TextEditingController(
-      text: p.stockQuantity?.toString() ?? '',
+      text: p.stockQuantity?.toString() ?? '1',
     );
     _lowStockAmountController = TextEditingController(
       text: p.lowStockAmount?.toString() ?? '',
     );
 
     _status = p.status;
-    _stockStatus = p.stockStatus;
-    _manageStock = p.manageStock;
+    _manageStock = true;
     _backorders = p.backorders;
     _soldIndividually = p.soldIndividually;
     _existingImages = List.from(p.images);
@@ -109,6 +107,7 @@ class _StoreProductEditScreenState
 
     try {
       final controller = ref.read(storeProductsControllerProvider.notifier);
+      final stockQuantity = int.parse(_stockQuantityController.text.trim());
 
       final updateData = {
         'name': _nameController.text.trim(),
@@ -118,14 +117,11 @@ class _StoreProductEditScreenState
         'description': _descriptionController.text.trim(),
         'status': _status,
         'manage_stock': _manageStock,
-        'stock_status': _stockStatus,
+        'stock_status': stockQuantity > 0 ? 'instock' : 'outofstock',
         'backorders': _backorders,
         'sold_individually': _soldIndividually,
+        'stock_quantity': stockQuantity,
       };
-
-      if (_manageStock && _stockQuantityController.text.isNotEmpty) {
-        updateData['stock_quantity'] = int.parse(_stockQuantityController.text);
-      }
 
       if (_lowStockAmountController.text.isNotEmpty) {
         updateData['low_stock_amount'] = int.parse(
@@ -147,7 +143,10 @@ class _StoreProductEditScreenState
       }
     } catch (e) {
       if (mounted) {
-        SnackbarService.showError(context, '${AppStrings.errorUpdatingProduct}: $e');
+        SnackbarService.showError(
+          context,
+          '${AppStrings.errorUpdatingProduct}: $e',
+        );
       }
     } finally {
       if (mounted) {
@@ -167,10 +166,7 @@ class _StoreProductEditScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          AppStrings.editProduct,
-          style: AppTextStyles.headline5,
-        ),
+        title: Text(AppStrings.editProduct, style: AppTextStyles.headline5),
         centerTitle: true,
         actions: [
           if (_isLoading)
@@ -192,10 +188,7 @@ class _StoreProductEditScreenState
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Images Section
-              Text(
-                AppStrings.productImages,
-                style: AppTextStyles.headline6,
-              ),
+              Text(AppStrings.productImages, style: AppTextStyles.headline6),
               const SizedBox(height: AppDimensions.paddingS),
               SizedBox(
                 height: 100,
@@ -217,7 +210,8 @@ class _StoreProductEditScreenState
                 controller: _nameController,
                 label: AppStrings.productName,
                 hint: AppStrings.productNameHint,
-                validator: (v) => v == null || v.isEmpty ? AppStrings.fieldRequired : null,
+                validator: (v) =>
+                    v == null || v.isEmpty ? AppStrings.fieldRequired : null,
               ),
               const SizedBox(height: AppDimensions.paddingM),
 
@@ -229,7 +223,9 @@ class _StoreProductEditScreenState
                       label: AppStrings.regularPrice,
                       hint: AppStrings.priceHint,
                       keyboardType: TextInputType.number,
-                      validator: (v) => v == null || v.isEmpty ? AppStrings.fieldRequired : null,
+                      validator: (v) => v == null || v.isEmpty
+                          ? AppStrings.fieldRequired
+                          : null,
                     ),
                   ),
                   const SizedBox(width: AppDimensions.paddingM),
@@ -253,9 +249,18 @@ class _StoreProductEditScreenState
                   border: OutlineInputBorder(),
                 ),
                 items: const [
-                  DropdownMenuItem(value: 'publish', child: Text(AppStrings.published)),
-                  DropdownMenuItem(value: 'pending', child: Text(AppStrings.pending)),
-                  DropdownMenuItem(value: 'draft', child: Text(AppStrings.draft)),
+                  DropdownMenuItem(
+                    value: 'publish',
+                    child: Text(AppStrings.published),
+                  ),
+                  DropdownMenuItem(
+                    value: 'pending',
+                    child: Text(AppStrings.pending),
+                  ),
+                  DropdownMenuItem(
+                    value: 'draft',
+                    child: Text(AppStrings.draft),
+                  ),
                 ],
                 onChanged: (v) => setState(() => _status = v!),
               ),
@@ -280,90 +285,41 @@ class _StoreProductEditScreenState
               // Stock Management
               const Divider(),
               const SizedBox(height: AppDimensions.paddingM),
-              Text(
-                AppStrings.stockManagement,
-                style: AppTextStyles.headline6,
-              ),
+              Text(AppStrings.stockManagement, style: AppTextStyles.headline6),
               const SizedBox(height: AppDimensions.paddingM),
 
-              SwitchListTile(
-                title: Text(AppStrings.manageStock, style: AppTextStyles.bodyMedium),
-                subtitle: Text(AppStrings.manageStockSubtitle, style: AppTextStyles.bodySmall),
-                value: _manageStock,
-                onChanged: (value) {
-                  setState(() {
-                    _manageStock = value;
-                  });
+              CustomTextField(
+                controller: _stockQuantityController,
+                label: AppStrings.stockQuantity,
+                hint: AppStrings.stockQuantityHint,
+                keyboardType: TextInputType.number,
+                validator: (value) {
+                  final quantity = int.tryParse(value?.trim() ?? '');
+                  if (quantity == null || quantity < 0) {
+                    return AppStrings.pleaseEnterStockQuantity;
+                  }
+                  return null;
                 },
-                activeThumbColor: AppColors.primary,
               ),
               const SizedBox(height: AppDimensions.paddingM),
 
-              if (_manageStock) ...[
-                CustomTextField(
-                  controller: _stockQuantityController,
-                  label: AppStrings.stockQuantity,
-                  hint: AppStrings.stockQuantityHint,
-                  keyboardType: TextInputType.number,
-                  validator: (value) {
-                    if (_manageStock && (value == null || value.isEmpty)) {
-                      return AppStrings.pleaseEnterStockQuantity;
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: AppDimensions.paddingM),
-
-                CustomTextField(
-                  controller: _lowStockAmountController,
-                  label: AppStrings.lowStockThreshold,
-                  hint: AppStrings.lowStockThresholdHint,
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: AppDimensions.paddingM),
-
-                DropdownButtonFormField<String>(
-                  initialValue: _stockStatus,
-                  decoration: const InputDecoration(
-                    labelText: AppStrings.stockStatus,
-                    border: OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'instock', child: Text(AppStrings.inStock)),
-                    DropdownMenuItem(value: 'outofstock', child: Text(AppStrings.outOfStock)),
-                    DropdownMenuItem(value: 'onbackorder', child: Text(AppStrings.onBackorder)),
-                  ],
-                  onChanged: (value) {
-                    setState(() {
-                      _stockStatus = value!;
-                    });
-                  },
-                ),
-                const SizedBox(height: AppDimensions.paddingM),
-
-                DropdownButtonFormField<String>(
-                  initialValue: _backorders,
-                  decoration: const InputDecoration(
-                    labelText: AppStrings.backorders,
-                    border: OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 'no', child: Text(AppStrings.backordersNo)),
-                    DropdownMenuItem(value: 'notify', child: Text(AppStrings.backordersNotify)),
-                    DropdownMenuItem(value: 'yes', child: Text(AppStrings.backordersYes)),
-                  ],
-                  onChanged: (value) {
-                    setState(() {
-                      _backorders = value!;
-                    });
-                  },
-                ),
-                const SizedBox(height: AppDimensions.paddingM),
-              ],
+              CustomTextField(
+                controller: _lowStockAmountController,
+                label: AppStrings.lowStockThreshold,
+                hint: AppStrings.lowStockThresholdHint,
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: AppDimensions.paddingM),
 
               CheckboxListTile(
-                title: Text(AppStrings.soldIndividually, style: AppTextStyles.bodyMedium),
-                subtitle: Text(AppStrings.soldIndividuallySubtitle, style: AppTextStyles.bodySmall),
+                title: Text(
+                  AppStrings.soldIndividually,
+                  style: AppTextStyles.bodyMedium,
+                ),
+                subtitle: Text(
+                  AppStrings.soldIndividuallySubtitle,
+                  style: AppTextStyles.bodySmall,
+                ),
                 value: _soldIndividually,
                 onChanged: (value) {
                   setState(() {

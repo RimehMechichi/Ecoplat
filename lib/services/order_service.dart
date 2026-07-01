@@ -22,17 +22,15 @@ class OrdersService extends BaseService {
         );
       }
 
-      final basicAuth = 'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
-      
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+
       // Use Dio directly for this request with basic auth
       final dio = Dio();
       final response = await dio.get(
         '$apiUrl/wc/v3/orders?customer=$customerId',
         options: Options(
-          headers: {
-            'Authorization': basicAuth,
-            'Accept': 'application/json',
-          },
+          headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
       );
 
@@ -56,6 +54,48 @@ class OrdersService extends BaseService {
     }
   }
 
+  Future<OrderModel> getOrderById(int orderId) async {
+    try {
+      final consumerKey = dotenv.env['USER_NAME'];
+      final consumerSecret = dotenv.env['PASSWORD'];
+
+      if (consumerKey == null || consumerSecret == null) {
+        throw ServerException(
+          message: 'Configuration API manquante',
+          statusCode: 500,
+        );
+      }
+
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+
+      final dio = Dio();
+      final response = await dio.get(
+        '$apiUrl/wc/v3/orders/$orderId',
+        options: Options(
+          headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return OrderModel.fromJson(response.data);
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          type: DioExceptionType.badResponse,
+        );
+      }
+    } on DioException catch (e) {
+      throw ErrorHandler.handleDioError(e);
+    } catch (e) {
+      throw ServerException(
+        message: 'Erreur lors du chargement de la commande',
+        statusCode: 500,
+      );
+    }
+  }
+
   // ADD ORDER
   Future<OrderModel> addOrder(OrderEntity orderData) async {
     try {
@@ -69,7 +109,8 @@ class OrdersService extends BaseService {
         );
       }
 
-      final basicAuth = 'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
 
       final dio = Dio();
       final response = await dio.post(
@@ -97,6 +138,52 @@ class OrdersService extends BaseService {
     } catch (e) {
       throw ServerException(
         message: 'Erreur lors de la création de la commande',
+        statusCode: 500,
+      );
+    }
+  }
+
+  Future<OrderModel> cancelOrder(int orderId) async {
+    try {
+      final consumerKey = dotenv.env['USER_NAME'];
+      final consumerSecret = dotenv.env['PASSWORD'];
+
+      if (consumerKey == null || consumerSecret == null) {
+        throw ServerException(
+          message: 'Configuration API manquante',
+          statusCode: 500,
+        );
+      }
+
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+
+      final dio = Dio();
+      final response = await dio.put(
+        '$apiUrl/wc/v3/orders/$orderId',
+        data: {'status': 'cancelled'},
+        options: Options(
+          headers: {
+            'Authorization': basicAuth,
+            'Content-Type': 'application/json',
+          },
+        ),
+      );
+
+      if (response.statusCode == 200) {
+        return OrderModel.fromJson(response.data);
+      } else {
+        throw DioException(
+          requestOptions: response.requestOptions,
+          response: response,
+          type: DioExceptionType.badResponse,
+        );
+      }
+    } on DioException catch (e) {
+      throw ErrorHandler.handleDioError(e);
+    } catch (e) {
+      throw ServerException(
+        message: "Erreur lors de l'annulation de la commande",
         statusCode: 500,
       );
     }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/legacy.dart';
 
 import '../../../../core/core.dart';
 import '../../../../services/order_service.dart';
+import '../models/order.dart';
 import '../state/order_state.dart';
 
 class OrdersController extends StateNotifier<OrdersState> {
@@ -12,7 +13,7 @@ class OrdersController extends StateNotifier<OrdersState> {
   final Ref ref;
 
   OrdersController(this.service, this.ref)
-      : super(OrdersState(loading: false, orders: [])) {
+    : super(OrdersState(loading: false, orders: [])) {
     _init();
   }
 
@@ -60,44 +61,52 @@ class OrdersController extends StateNotifier<OrdersState> {
     await loadOrders(customerId);
   }
 
-  Future<void> addOrder(OrderEntity order) async {
+  Future<OrderModel> getOrderById(int orderId) {
+    return service.getOrderById(orderId);
+  }
+
+  Future<OrderModel> addOrder(
+    OrderEntity order, {
+    bool sendNotifications = true,
+  }) async {
     state = state.copyWith(loading: true, error: null);
     try {
       final newOrder = await service.addOrder(order);
 
       // ✅ NOTIFICATIONS
-      try {
-        final notificationService = ref.read(notificationServiceProvider);
+      if (sendNotifications) {
+        try {
+          final notificationService = ref.read(notificationServiceProvider);
 
-        // ✅ FIXED: OrderEntity has no storeId/billing — use available fields
-        // Get vendor ID from the first cart item's store (if products list is not empty)
-        final vendorId = order.products.isNotEmpty
-            ? order.products.first.product.store.id.toString()
-            : '0';
+          // ✅ FIXED: OrderEntity has no storeId/billing — use available fields
+          // Get vendor ID from the first cart item's store (if products list is not empty)
+          final vendorId = order.products.isNotEmpty
+              ? order.products.first.product.store.id.toString()
+              : '0';
 
-        final customerId = order.customerId.toString();
+          final customerId = order.customerId.toString();
 
-        // ✅ FIXED: OrderEntity has flat firstName/lastName fields, not a billing object
-        final customerName =
-            '${order.firstName} ${order.lastName}'.trim();
+          // ✅ FIXED: OrderEntity has flat firstName/lastName fields, not a billing object
+          final customerName = '${order.firstName} ${order.lastName}'.trim();
 
-        // Notify vendor about new order
-        await notificationService.notifyVendorNewOrder(
-          orderId: newOrder.id.toString(),
-          customerName: customerName.isNotEmpty ? customerName : 'Client',
-          totalAmount: double.tryParse(newOrder.total) ?? 0.0,
-          vendorId: vendorId,
-        );
+          // Notify vendor about new order
+          await notificationService.notifyVendorNewOrder(
+            orderId: newOrder.id.toString(),
+            customerName: customerName.isNotEmpty ? customerName : 'Client',
+            totalAmount: double.tryParse(newOrder.total) ?? 0.0,
+            vendorId: vendorId,
+          );
 
-        // Notify customer about order confirmation
-        await notificationService.notifyCustomerOrderStatus(
-          orderId: newOrder.id.toString(),
-          status: 'pending',
-          statusLabel: 'en attente de confirmation',
-          customerId: customerId,
-        );
-      } catch (e) {
-        debugPrint('Notification error: $e');
+          // Notify customer about order confirmation
+          await notificationService.notifyCustomerOrderStatus(
+            orderId: newOrder.id.toString(),
+            status: 'pending',
+            statusLabel: 'en attente de confirmation',
+            customerId: customerId,
+          );
+        } catch (e) {
+          debugPrint('Notification error: $e');
+        }
       }
 
       state = state.copyWith(
@@ -106,8 +115,57 @@ class OrdersController extends StateNotifier<OrdersState> {
         loadedCustomerId: order.customerId,
         error: null,
       );
+      return newOrder;
     } catch (e) {
       state = state.copyWith(loading: false, error: e.toString());
+      rethrow;
+    }
+  }
+
+  Future<void> cancelOrder(int orderId) async {
+    state = state.copyWith(loading: true, error: null);
+    try {
+      await service.cancelOrder(orderId);
+      state = state.copyWith(
+        loading: false,
+        orders: state.orders.where((order) => order.id != orderId).toList(),
+        error: null,
+      );
+    } catch (e) {
+      state = state.copyWith(loading: false, error: e.toString());
+      rethrow;
+    }
+  }
+
+  Future<void> notifyOrderCreated({
+    required OrderEntity order,
+    required OrderModel createdOrder,
+    String status = 'pending',
+    String statusLabel = 'en attente de confirmation',
+  }) async {
+    try {
+      final notificationService = ref.read(notificationServiceProvider);
+      final vendorId = order.products.isNotEmpty
+          ? order.products.first.product.store.id.toString()
+          : '0';
+      final customerId = order.customerId.toString();
+      final customerName = '${order.firstName} ${order.lastName}'.trim();
+
+      await notificationService.notifyVendorNewOrder(
+        orderId: createdOrder.id.toString(),
+        customerName: customerName.isNotEmpty ? customerName : 'Client',
+        totalAmount: double.tryParse(createdOrder.total) ?? 0.0,
+        vendorId: vendorId,
+      );
+
+      await notificationService.notifyCustomerOrderStatus(
+        orderId: createdOrder.id.toString(),
+        status: status,
+        statusLabel: statusLabel,
+        customerId: customerId,
+      );
+    } catch (e) {
+      debugPrint('Notification error: $e');
     }
   }
 

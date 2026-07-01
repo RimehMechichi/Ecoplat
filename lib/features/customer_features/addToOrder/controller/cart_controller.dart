@@ -1,59 +1,55 @@
-
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../../store_features/products/models/product.dart';
-
 import '../state/cart_state.dart';
-
-
 
 class CartController extends StateNotifier<CartState> {
   CartController() : super(CartState());
 
-
   void addToCart(Product product, {int quantity = 1}) {
-    final existingItemIndex = state.items.indexWhere((item) =>
-    item.product.id == product.id) ;
+    if (!product.canAddQuantity(quantity)) return;
+
+    final existingItemIndex = state.items.indexWhere(
+      (item) => item.product.id == product.id,
+    );
+
     if (existingItemIndex != -1) {
-      // Produit déjà dans le panier, augmenter la quantité
       final updatedItems = List<CartItem>.from(state.items);
       final existingItem = updatedItems[existingItemIndex];
+      final requestedQuantity = existingItem.quantity + quantity;
+
       updatedItems[existingItemIndex] = existingItem.copyWith(
-        quantity: existingItem.quantity + quantity,
+        quantity: _capQuantity(product, requestedQuantity),
       );
 
       _updateState(updatedItems);
-    } else {
-
-      final newItem = CartItem(
-        product: product,
-        quantity: quantity,
-
-      );
-      final updatedItems = [...state.items, newItem];
-      _updateState(updatedItems);
+      return;
     }
+
+    final newItem = CartItem(
+      product: product,
+      quantity: _capQuantity(product, quantity),
+    );
+    _updateState([...state.items, newItem]);
   }
 
-  // Supprimer un produit du panier
-  void removeFromCart(int productId, ) {
-    final updatedItems = state.items.where((item) =>
-    !(item.product.id == productId ))
+  void removeFromCart(int productId) {
+    final updatedItems = state.items
+        .where((item) => item.product.id != productId)
         .toList();
 
     _updateState(updatedItems);
   }
 
-  // Mettre à jour la quantité
-  void updateQuantity(int productId, int newQuantity, ) {
+  void updateQuantity(int productId, int newQuantity) {
     if (newQuantity <= 0) {
-      removeFromCart(productId,);
+      removeFromCart(productId);
       return;
     }
 
     final updatedItems = state.items.map((item) {
-      if (item.product.id == productId ) {
-        return item.copyWith(quantity: newQuantity);
+      if (item.product.id == productId) {
+        return item.copyWith(quantity: _capQuantity(item.product, newQuantity));
       }
       return item;
     }).toList();
@@ -61,37 +57,53 @@ class CartController extends StateNotifier<CartState> {
     _updateState(updatedItems);
   }
 
-  // Vider le panier
   void clearCart() {
     state = CartState();
   }
 
-  // Vérifier si un produit est dans le panier
   bool isInCart(Product product) {
-    return state.items.any((item) =>
-    item.product.id == product.id);
+    return state.items.any((item) => item.product.id == product.id);
   }
 
-  // Obtenir la quantité d'un produit
   int getProductQuantity(Product product) {
-    final item = state.items.firstWhere((item) =>
-    item.product.id == product.id ,
+    final item = state.items.firstWhere(
+      (item) => item.product.id == product.id,
       orElse: () => CartItem(product: product, quantity: 0),
     );
     return item.quantity;
   }
 
-  // Mettre à jour l'état
+  int _capQuantity(Product product, int requestedQuantity) {
+    if (!product.hasLimitedQuantity) return requestedQuantity;
+    final availableQuantity = product.availableQuantity ?? 0;
+    if (availableQuantity <= 0) return 0;
+    return requestedQuantity.clamp(1, availableQuantity).toInt();
+  }
+
   void _updateState(List<CartItem> items) {
-    final totalAmount = items.fold(0.0, (sum, item) => sum + item.totalPrice);
-    final totalItems = items.fold(0, (sum, item) => sum + item.quantity);
+    final sanitizedItems = items
+        .where((item) => !item.product.isOutOfStock && item.quantity > 0)
+        .map(
+          (item) => item.copyWith(
+            quantity: _capQuantity(item.product, item.quantity),
+          ),
+        )
+        .where((item) => item.quantity > 0)
+        .toList();
+
+    final totalAmount = sanitizedItems.fold(
+      0.0,
+      (sum, item) => sum + item.totalPrice,
+    );
+    final totalItems = sanitizedItems.fold(
+      0,
+      (sum, item) => sum + item.quantity,
+    );
 
     state = state.copyWith(
-      items: items,
+      items: sanitizedItems,
       totalAmount: totalAmount,
       totalItems: totalItems,
     );
   }
-
-
 }

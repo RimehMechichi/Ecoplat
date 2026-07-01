@@ -15,10 +15,7 @@ class StoreProductsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          AppStrings.myProducts,
-          style: AppTextStyles.headline5,
-        ),
+        title: Text(AppStrings.myProducts, style: AppTextStyles.headline5),
         centerTitle: true,
       ),
       body: Column(
@@ -33,11 +30,26 @@ class StoreProductsScreen extends ConsumerWidget {
               children: [
                 _buildFilterChip(context, controller, AppStrings.all, "all"),
                 const SizedBox(width: AppDimensions.paddingS),
-                _buildFilterChip(context, controller, AppStrings.published, "publish"),
+                _buildFilterChip(
+                  context,
+                  controller,
+                  AppStrings.published,
+                  "publish",
+                ),
                 const SizedBox(width: AppDimensions.paddingS),
-                _buildFilterChip(context, controller, AppStrings.pending, "pending"),
+                _buildFilterChip(
+                  context,
+                  controller,
+                  AppStrings.pending,
+                  "pending",
+                ),
                 const SizedBox(width: AppDimensions.paddingS),
-                _buildFilterChip(context, controller, AppStrings.draft, "draft"),
+                _buildFilterChip(
+                  context,
+                  controller,
+                  AppStrings.draft,
+                  "draft",
+                ),
               ],
             ),
           ),
@@ -63,7 +75,7 @@ class StoreProductsScreen extends ConsumerWidget {
                     itemCount: products.length,
                     itemBuilder: (context, index) {
                       final product = products[index];
-                      return _buildProductItem(context, product);
+                      return _buildProductItem(context, ref, product);
                     },
                   ),
                 );
@@ -108,7 +120,11 @@ class StoreProductsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProductItem(BuildContext context, Product product) {
+  Widget _buildProductItem(
+    BuildContext context,
+    WidgetRef ref,
+    Product product,
+  ) {
     return Card(
       margin: const EdgeInsets.symmetric(
         horizontal: AppDimensions.paddingL,
@@ -141,10 +157,7 @@ class StoreProductsScreen extends ConsumerWidget {
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${product.price} DT',
-              style: AppTextStyles.bodySmall,
-            ),
+            Text('${product.price} DT', style: AppTextStyles.bodySmall),
             Text(
               '${AppStrings.status}: ${_getStatusLabel(product.status)}',
               style: TextStyle(
@@ -155,10 +168,21 @@ class StoreProductsScreen extends ConsumerWidget {
             ),
           ],
         ),
-        trailing: Icon(
-          Icons.arrow_forward_ios,
-          size: AppDimensions.iconS,
-          color: AppColors.textSecondary,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: 'Supprimer',
+              onPressed: () => _confirmDeleteProduct(context, ref, product),
+              icon: const Icon(Icons.delete_outline),
+              color: AppColors.error,
+            ),
+            Icon(
+              Icons.arrow_forward_ios,
+              size: AppDimensions.iconS,
+              color: AppColors.textSecondary,
+            ),
+          ],
         ),
         onTap: () {
           Navigator.push(
@@ -170,6 +194,53 @@ class StoreProductsScreen extends ConsumerWidget {
         },
       ),
     );
+  }
+
+  Future<void> _confirmDeleteProduct(
+    BuildContext context,
+    WidgetRef ref,
+    Product product,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Supprimer le produit'),
+        content: Text(
+          'Voulez-vous supprimer "${product.name}" de votre boutique ?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref
+          .read(storeProductsControllerProvider.notifier)
+          .deleteProduct(product.id);
+      if (!context.mounted) return;
+      SnackbarService.showSuccess(context, 'Produit supprime avec succes');
+    } catch (e) {
+      if (!context.mounted) return;
+      SnackbarService.showError(
+        context,
+        'Erreur lors de la suppression du produit: ${_cleanError(e)}',
+      );
+    }
+  }
+
+  String _cleanError(Object error) {
+    return error.toString().replaceFirst('Exception: ', '');
   }
 
   Color _getStatusColor(String status) {

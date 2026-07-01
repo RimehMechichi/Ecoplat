@@ -1,56 +1,65 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/core.dart';
-import '../components/widgets.dart' hide EmptyStateWidget;
 
-class PaymentMethodsScreen extends ConsumerWidget {
+import '../../../core/core.dart';
+
+class PaymentMethodsScreen extends StatelessWidget {
   const PaymentMethodsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final methods = ref.watch(paymentMethodsProvider);
-
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          AppStrings.paymentMethods,
-          style: AppTextStyles.headline5,
-        ),
+        title: Text(AppStrings.paymentMethods, style: AppTextStyles.headline5),
         centerTitle: true,
-        actions: [
-          IconButton(
-            icon: Icon(Icons.add, color: AppColors.primary, size: AppDimensions.iconL),
-            onPressed: () => _showAddSheet(context, ref),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(AppDimensions.paddingL),
+        children: const [
+          _PaymentMethodInfoCard(
+            icon: Icons.payments_outlined,
+            title: 'Paiement a la livraison',
+            subtitle: 'Le client paie a la reception de la commande.',
+          ),
+          SizedBox(height: AppDimensions.paddingM),
+          _PaymentMethodInfoCard(
+            icon: Icons.credit_card_outlined,
+            title: 'Paiement en ligne Konnect',
+            subtitle:
+                'Le paiement par carte est effectue sur la page securisee Konnect pendant la commande.',
           ),
         ],
       ),
-      body: methods.isEmpty
-          ? EmptyStateWidget(
-              title: AppStrings.noPaymentMethods,
-              message: AppStrings.addPaymentMethod,
-              icon: Icons.credit_card_outlined,
-              buttonText: AppStrings.addPaymentMethod,
-              onButtonPressed: () => _showAddSheet(context, ref),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(AppDimensions.paddingL),
-              itemCount: methods.length,
-              itemBuilder: (context, index) => PaymentCard(method: methods[index]),
-            ),
     );
   }
+}
 
-  void _showAddSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+class _PaymentMethodInfoCard extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  const _PaymentMethodInfoCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppDimensions.radiusL),
+        side: BorderSide(color: AppColors.border),
       ),
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: AddEditPaymentSheet(ref: ref),
+      child: ListTile(
+        leading: Icon(
+          icon,
+          color: AppColors.primary,
+          size: AppDimensions.iconL,
+        ),
+        title: Text(title, style: AppTextStyles.bodyMedium),
+        subtitle: Text(subtitle, style: AppTextStyles.bodySmall),
       ),
     );
   }

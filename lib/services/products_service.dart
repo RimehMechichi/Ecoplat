@@ -2,7 +2,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../core/core.dart';
 import 'base_service.dart';
@@ -49,17 +48,15 @@ class ProductService extends BaseService {
         );
       }
 
-      final basicAuth = 'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
 
       final dio = Dio();
       final response = await dio.get(
         'https://ecoplat.tn/wp-json/wc/v3/products/',
         queryParameters: queryParams,
         options: Options(
-          headers: {
-            'Authorization': basicAuth,
-            'Accept': 'application/json',
-          },
+          headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
       );
 
@@ -98,16 +95,14 @@ class ProductService extends BaseService {
         );
       }
 
-      final basicAuth = 'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
 
       final dio = Dio();
       final response = await dio.get(
         'https://ecoplat.tn/wp-json/wc/v3/products/$productId',
         options: Options(
-          headers: {
-            'Authorization': basicAuth,
-            'Accept': 'application/json',
-          },
+          headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
       );
 
@@ -183,7 +178,8 @@ class ProductService extends BaseService {
         );
       }
 
-      final basicAuth = 'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
 
       final dio = Dio();
       final response = await dio.get(
@@ -194,10 +190,7 @@ class ProductService extends BaseService {
           'page': page,
         },
         options: Options(
-          headers: {
-            'Authorization': basicAuth,
-            'Accept': 'application/json',
-          },
+          headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
       );
 
@@ -240,21 +233,15 @@ class ProductService extends BaseService {
         );
       }
 
-      final basicAuth = 'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
 
       final dio = Dio();
       final response = await dio.get(
         'https://ecoplat.tn/wp-json/wc/v3/products',
-        queryParameters: {
-          'tag': tag,
-          'per_page': perPage,
-          'page': page,
-        },
+        queryParameters: {'tag': tag, 'per_page': perPage, 'page': page},
         options: Options(
-          headers: {
-            'Authorization': basicAuth,
-            'Accept': 'application/json',
-          },
+          headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
       );
 
@@ -288,10 +275,7 @@ class ProductService extends BaseService {
     int page = 1,
   }) async {
     try {
-      final queryParams = <String, dynamic>{
-        'per_page': perPage,
-        'page': page,
-      };
+      final queryParams = <String, dynamic>{'per_page': perPage, 'page': page};
 
       if (status != null && status != 'all') {
         queryParams['status'] = status;
@@ -391,6 +375,37 @@ class ProductService extends BaseService {
   }
 
   // ============================================================
+  // DELETE PRODUCT
+  // ============================================================
+  Future<void> deleteProduct(int id, String token) async {
+    try {
+      final response = await delete(
+        'https://ecoplat.tn/wp-json/dokan/v1/products/$id',
+        token: token,
+      );
+
+      if (response.statusCode == 200 ||
+          response.statusCode == 202 ||
+          response.statusCode == 204) {
+        return;
+      }
+
+      throw DioException(
+        requestOptions: response.requestOptions,
+        response: response,
+        type: DioExceptionType.badResponse,
+      );
+    } on DioException catch (e) {
+      throw ErrorHandler.handleDioError(e);
+    } catch (e) {
+      throw ServerException(
+        message: 'Erreur lors de la suppression du produit',
+        statusCode: 500,
+      );
+    }
+  }
+
+  // ============================================================
   // UPLOAD IMAGE
   // ============================================================
   Future<int> uploadImage(File file, String token) async {
@@ -440,21 +455,15 @@ class ProductService extends BaseService {
         );
       }
 
-      final basicAuth = 'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
 
       final dio = Dio();
       final response = await dio.get(
         'https://ecoplat.tn/wp-json/wc/v3/products',
-        queryParameters: {
-          'search': query,
-          'per_page': perPage,
-          'page': page,
-        },
+        queryParameters: {'search': query, 'per_page': perPage, 'page': page},
         options: Options(
-          headers: {
-            'Authorization': basicAuth,
-            'Accept': 'application/json',
-          },
+          headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
       );
 
@@ -496,21 +505,15 @@ class ProductService extends BaseService {
         );
       }
 
-      final basicAuth = 'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
+      final basicAuth =
+          'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
 
       final dio = Dio();
       final response = await dio.get(
         'https://ecoplat.tn/wp-json/wc/v3/products',
-        queryParameters: {
-          'featured': true,
-          'per_page': perPage,
-          'page': page,
-        },
+        queryParameters: {'featured': true, 'per_page': perPage, 'page': page},
         options: Options(
-          headers: {
-            'Authorization': basicAuth,
-            'Accept': 'application/json',
-          },
+          headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
       );
 

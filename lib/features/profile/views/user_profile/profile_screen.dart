@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
 import 'account_screen.dart';
 import '../../views/privacy_policy_screen.dart';
-import '../../controller/manage_profile.dart';
 import '../../../paiement/views/payment_methods_screen.dart';
 import '../../../auth/controller/sign_in_controller.dart';
 import '../../../Welcome_main/main_screen_user.dart';
@@ -65,10 +64,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(signInControllerProvider);
     final signInController = ref.read(signInControllerProvider.notifier);
-    final profileState = ref.watch(manageProfileControllerProvider);
-    final profileController = ref.read(
-      manageProfileControllerProvider.notifier,
-    );
     final userState = ref.watch(userProfileControllerProvider);
     final user = userState.user;
 
@@ -78,10 +73,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final ordersState = shouldShowCustomerOrderStats
         ? ref.watch(ordersControllerProvider)
         : null;
-
-    const favouritesCount = 4;
-    const ecoPoints = 238;
-
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -353,54 +344,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       (route) => false,
     );
     ref.invalidate(signInControllerProvider);
-  }
-
-  Future<void> _handleDeleteAccount(
-    BuildContext context,
-    ManageProfileController profileController,
-    dynamic state,
-    bool hasStore,
-  ) async {
-    final bool? confirmed = await DialogService.showConfirmDialog(
-      context,
-      title: AppStrings.confirmDeleteAccount,
-      message: AppStrings.confirmDeleteAccountMessage,
-      confirmText: AppStrings.delete,
-      cancelText: AppStrings.cancel,
-      isDestructive: true,
-    );
-
-    if (confirmed != true) return;
-    if (!context.mounted) return;
-
-    await DialogService.showLoadingDialog(
-      context,
-      message: AppStrings.deletingAccount,
-    );
-
-    try {
-      await profileController.deleteAccount(
-        userId: state.authResponse!.userId,
-        token: state.authResponse!.token,
-      );
-    } finally {
-      if (context.mounted) DialogService.hideLoadingDialog(context);
-    }
-
-    if (!context.mounted) return;
-
-    final error = ref.read(manageProfileControllerProvider).error;
-
-    if (error == null) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => const AppRouter()),
-        (route) => false,
-      );
-      ref.invalidate(signInControllerProvider);
-    } else {
-      SnackbarService.showError(context, error);
-    }
   }
 
   Widget _buildStatItem(String value, String label) {

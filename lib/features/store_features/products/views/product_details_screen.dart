@@ -1,16 +1,20 @@
 import 'package:ecoplat/components/category_tag.dart';
 import 'package:ecoplat/core/constants/constants.dart';
+import 'package:ecoplat/core/services/snackbar_service.dart';
+import 'package:ecoplat/core/theme/app_colors.dart';
+import 'package:ecoplat/features/store_features/products/controller/store_products_controller.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/product.dart';
 import 'package:ecoplat/features/store_features/products/views/store_product_edit_screen.dart';
 
-class ProductDetailsScreen extends StatelessWidget {
+class ProductDetailsScreen extends ConsumerWidget {
   final Product product;
 
   const ProductDetailsScreen({super.key, required this.product});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -97,7 +101,7 @@ class ProductDetailsScreen extends StatelessWidget {
                       Text(
                         "${product.displayPrice} DT",
                         style: const TextStyle(
-                          color: primaryColor,
+                          color: AppColors.primary,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -177,25 +181,88 @@ class ProductDetailsScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) =>
-                        StoreProductEditScreen(product: product),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _confirmDeleteProduct(context, ref),
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Supprimer'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                      side: const BorderSide(color: AppColors.error),
+                    ),
                   ),
-                );
-              },
-              child: Text("Modifier le produit"),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              StoreProductEditScreen(product: product),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text("Modifier"),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
       ),
-   
-   
-   
     );
+  }
+
+  Future<void> _confirmDeleteProduct(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Supprimer le produit'),
+        content: Text(
+          'Voulez-vous supprimer "${product.name}" de votre boutique ?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref
+          .read(storeProductsControllerProvider.notifier)
+          .deleteProduct(product.id);
+      if (!context.mounted) return;
+      SnackbarService.showSuccess(context, 'Produit supprime avec succes');
+      Navigator.pop(context);
+    } catch (e) {
+      if (!context.mounted) return;
+      SnackbarService.showError(
+        context,
+        'Erreur lors de la suppression du produit: ${_cleanError(e)}',
+      );
+    }
+  }
+
+  String _cleanError(Object error) {
+    return error.toString().replaceFirst('Exception: ', '');
   }
 
   Widget _buildSectionTitle(BuildContext context, String title) {

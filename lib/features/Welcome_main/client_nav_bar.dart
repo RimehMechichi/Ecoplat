@@ -16,7 +16,6 @@ class MainScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-
     final selectedIndex = ref.watch(navIndexProvider);
     final state = ref.watch(signInControllerProvider);
 
@@ -37,7 +36,9 @@ class MainScreen extends ConsumerWidget {
       //const SearchScreen(),
       const OrderDetailsScreen(),
       const OrdersScreen(),
-      isAuthenticated ? const ProfileScreen() : const SignInScreen(),
+      isAuthenticated
+          ? const ProfileScreen(showCustomerOrderStats: true)
+          : const SignInScreen(),
     ];
 
     return Scaffold(
@@ -64,7 +65,9 @@ class MainScreen extends ConsumerWidget {
               height: 28,
               width: 28,
               colorFilter: ColorFilter.mode(
-                index == selectedIndex ? AppColors.primary : AppColors.textSecondary,
+                index == selectedIndex
+                    ? AppColors.primary
+                    : AppColors.textSecondary,
                 BlendMode.srcIn,
               ),
             ),

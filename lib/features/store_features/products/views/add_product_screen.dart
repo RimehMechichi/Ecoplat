@@ -20,8 +20,14 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   final _salePriceController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _shortDescriptionController = TextEditingController();
-  final _stockQuantityController = TextEditingController();
+  final _stockQuantityController = TextEditingController(text: '1');
   final _lowStockAmountController = TextEditingController();
+  final _brandController = TextEditingController();
+  final _tagsController = TextEditingController();
+  final _skuController = TextEditingController();
+  final _purchaseNoteController = TextEditingController();
+  final _saleStartController = TextEditingController();
+  final _saleEndController = TextEditingController();
 
   File? _imageFile;
   final ImagePicker _picker = ImagePicker();
@@ -30,11 +36,17 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   Category? _selectedCategory;
   bool _isLoadingCategories = true;
 
-  // Stock management fields
-  bool _manageStock = false;
+  bool _downloadable = false;
+  bool _virtual = false;
+  bool _manageStock = true;
   String _stockStatus = 'instock';
   String _backorders = 'no';
   bool _soldIndividually = false;
+  String _productStatus = 'publish';
+  String _catalogVisibility = 'visible';
+  bool _reviewsAllowed = true;
+  DateTime? _saleStartDate;
+  DateTime? _saleEndDate;
 
   @override
   void initState() {
@@ -71,6 +83,50 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     }
   }
 
+  Future<void> _pickSaleDate({required bool isStart}) async {
+    final initialDate =
+        (isStart ? _saleStartDate : _saleEndDate) ?? DateTime.now();
+    final selectedDate = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 365)),
+      lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+    );
+
+    if (selectedDate == null || !mounted) return;
+
+    setState(() {
+      if (isStart) {
+        _saleStartDate = selectedDate;
+        _saleStartController.text = _formatDisplayDate(selectedDate);
+      } else {
+        _saleEndDate = selectedDate;
+        _saleEndController.text = _formatDisplayDate(selectedDate);
+      }
+    });
+  }
+
+  String _formatDisplayDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
+  }
+
+  String _formatApiDate(DateTime date, {bool endOfDay = false}) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    final time = endOfDay ? '23:59:59' : '00:00:00';
+    return '${date.year}-$month-${day}T$time';
+  }
+
+  List<String> _tagsFromInput() {
+    return _tagsController.text
+        .split(',')
+        .map((tag) => tag.trim())
+        .where((tag) => tag.isNotEmpty)
+        .toList();
+  }
+
   Future<void> _submitProduct() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -81,6 +137,25 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
 
     if (_selectedCategory == null) {
       SnackbarService.showError(context, AppStrings.pleaseSelectCategory);
+      return;
+    }
+
+    if ((_saleStartDate != null || _saleEndDate != null) &&
+        _salePriceController.text.trim().isEmpty) {
+      SnackbarService.showError(
+        context,
+        'Ajoutez un prix promotionnel pour planifier une promotion.',
+      );
+      return;
+    }
+
+    if (_saleStartDate != null &&
+        _saleEndDate != null &&
+        _saleEndDate!.isBefore(_saleStartDate!)) {
+      SnackbarService.showError(
+        context,
+        'La date de fin promotion doit etre apres la date de debut.',
+      );
       return;
     }
 
@@ -107,41 +182,78 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
 
       final imageId = response.data['id'] as int;
 
+      final stockQuantity = _manageStock
+          ? int.parse(_stockQuantityController.text.trim())
+          : null;
+      final resolvedStockStatus = _manageStock && (stockQuantity ?? 0) <= 0
+          ? 'outofstock'
+          : _stockStatus;
+
       // 2. Create Product
       final Map<String, dynamic> productData = {
-        'name': _nameController.text,
-        'price': _priceController.text,
-        'regular_price': _priceController.text,
-        'description': _descriptionController.text,
-        'short_description': _shortDescriptionController.text,
+        'name': _nameController.text.trim(),
+        'price': _priceController.text.trim(),
+        'regular_price': _priceController.text.trim(),
+        'description': _descriptionController.text.trim(),
+        'short_description': _shortDescriptionController.text.trim(),
         'categories': [
           {'id': _selectedCategory!.id},
         ],
         'images': [
           {'id': imageId},
         ],
-        'status': 'publish',
+        'status': _productStatus,
         'type': 'simple',
+        'downloadable': _downloadable,
+        'virtual': _virtual,
+        'catalog_visibility': _catalogVisibility,
+        'reviews_allowed': _reviewsAllowed,
         'manage_stock': _manageStock,
-        'stock_status': _stockStatus,
+        'stock_status': resolvedStockStatus,
         'backorders': _backorders,
         'sold_individually': _soldIndividually,
       };
 
-      if (_salePriceController.text.isNotEmpty) {
-        productData['sale_price'] = _salePriceController.text;
+      if (_skuController.text.trim().isNotEmpty) {
+        productData['sku'] = _skuController.text.trim();
       }
 
-      if (_manageStock && _stockQuantityController.text.isNotEmpty) {
-        productData['stock_quantity'] = int.parse(
-          _stockQuantityController.text,
-        );
+      if (_salePriceController.text.trim().isNotEmpty) {
+        productData['sale_price'] = _salePriceController.text.trim();
+        if (_saleStartDate != null) {
+          productData['date_on_sale_from'] = _formatApiDate(_saleStartDate!);
+        }
+        if (_saleEndDate != null) {
+          productData['date_on_sale_to'] = _formatApiDate(
+            _saleEndDate!,
+            endOfDay: true,
+          );
+        }
       }
 
-      if (_lowStockAmountController.text.isNotEmpty) {
-        productData['low_stock_amount'] = int.parse(
-          _lowStockAmountController.text,
-        );
+      if (_manageStock) {
+        productData['stock_quantity'] = stockQuantity;
+
+        if (_lowStockAmountController.text.trim().isNotEmpty) {
+          productData['low_stock_amount'] = int.parse(
+            _lowStockAmountController.text.trim(),
+          );
+        }
+      }
+
+      if (_purchaseNoteController.text.trim().isNotEmpty) {
+        productData['purchase_note'] = _purchaseNoteController.text.trim();
+      }
+
+      final tags = _tagsFromInput();
+      if (tags.isNotEmpty) {
+        productData['tags'] = tags.map((tag) => {'name': tag}).toList();
+      }
+
+      if (_brandController.text.trim().isNotEmpty) {
+        productData['meta_data'] = [
+          {'key': '_ecoplat_brand', 'value': _brandController.text.trim()},
+        ];
       }
 
       final product = await ref
@@ -258,6 +370,23 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     ),
                     const SizedBox(height: AppDimensions.paddingL),
 
+                    SwitchListTile(
+                      title: const Text('Downloadable'),
+                      value: _downloadable,
+                      onChanged: (value) =>
+                          setState(() => _downloadable = value),
+                      activeThumbColor: AppColors.primary,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    SwitchListTile(
+                      title: const Text('Virtual'),
+                      value: _virtual,
+                      onChanged: (value) => setState(() => _virtual = value),
+                      activeThumbColor: AppColors.primary,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    const SizedBox(height: AppDimensions.paddingM),
+
                     // Name
                     CustomTextField(
                       controller: _nameController,
@@ -296,6 +425,27 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     ),
                     const SizedBox(height: AppDimensions.paddingM),
 
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildDateField(
+                            controller: _saleStartController,
+                            label: 'Debut promotion',
+                            onTap: () => _pickSaleDate(isStart: true),
+                          ),
+                        ),
+                        const SizedBox(width: AppDimensions.paddingM),
+                        Expanded(
+                          child: _buildDateField(
+                            controller: _saleEndController,
+                            label: 'Fin promotion',
+                            onTap: () => _pickSaleDate(isStart: false),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppDimensions.paddingM),
+
                     // Category Dropdown
                     DropdownButtonFormField<Category>(
                       initialValue: _selectedCategory,
@@ -320,6 +470,20 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                       hint: _isLoadingCategories
                           ? Text(AppStrings.loadingCategories)
                           : Text(AppStrings.selectCategory),
+                    ),
+                    const SizedBox(height: AppDimensions.paddingL),
+
+                    CustomTextField(
+                      controller: _brandController,
+                      label: 'Brand',
+                      hint: 'Nom de la marque',
+                    ),
+                    const SizedBox(height: AppDimensions.paddingM),
+
+                    CustomTextField(
+                      controller: _tagsController,
+                      label: 'Tags',
+                      hint: 'tag1, tag2, tag3',
                     ),
                     const SizedBox(height: AppDimensions.paddingL),
 
@@ -353,27 +517,51 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                     ),
                     const SizedBox(height: AppDimensions.paddingM),
 
-                    // Manage Stock Toggle
-                    SwitchListTile(
-                      title: Text(
-                        AppStrings.manageStock,
-                        style: AppTextStyles.bodyMedium,
-                      ),
-                      subtitle: Text(
-                        AppStrings.manageStockSubtitle,
-                        style: AppTextStyles.bodySmall,
-                      ),
-                      value: _manageStock,
-                      onChanged: (value) {
-                        setState(() {
-                          _manageStock = value;
-                        });
-                      },
-                      activeThumbColor: AppColors.primary,
+                    CustomTextField(
+                      controller: _skuController,
+                      label: 'SKU',
+                      hint: 'Stock Keeping Unit',
                     ),
                     const SizedBox(height: AppDimensions.paddingM),
 
-                    // Stock Quantity (shown only when manage_stock is true)
+                    DropdownButtonFormField<String>(
+                      initialValue: _stockStatus,
+                      decoration: const InputDecoration(
+                        labelText: 'Stock Status',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'instock',
+                          child: Text('In Stock'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'outofstock',
+                          child: Text('Out of Stock'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'onbackorder',
+                          child: Text('On Backorder'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _stockStatus = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: AppDimensions.paddingM),
+
+                    SwitchListTile(
+                      title: const Text('Enable product stock management'),
+                      value: _manageStock,
+                      onChanged: (value) =>
+                          setState(() => _manageStock = value),
+                      activeThumbColor: AppColors.primary,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    const SizedBox(height: AppDimensions.paddingM),
+
                     if (_manageStock) ...[
                       CustomTextField(
                         controller: _stockQuantityController,
@@ -381,8 +569,8 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                         hint: AppStrings.stockQuantityHint,
                         keyboardType: TextInputType.number,
                         validator: (value) {
-                          if (_manageStock &&
-                              (value == null || value.isEmpty)) {
+                          final quantity = int.tryParse(value?.trim() ?? '');
+                          if (quantity == null || quantity < 0) {
                             return AppStrings.pleaseEnterStockQuantity;
                           }
                           return null;
@@ -390,7 +578,6 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                       ),
                       const SizedBox(height: AppDimensions.paddingM),
 
-                      // Low Stock Threshold
                       CustomTextField(
                         controller: _lowStockAmountController,
                         label: AppStrings.lowStockThreshold,
@@ -399,66 +586,32 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
                       ),
                       const SizedBox(height: AppDimensions.paddingM),
 
-                      // Stock Status Dropdown
-                      DropdownButtonFormField<String>(
-                        initialValue: _stockStatus,
-                        decoration: const InputDecoration(
-                          labelText: AppStrings.stockStatus,
-                          border: OutlineInputBorder(),
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'instock',
-                            child: Text(AppStrings.inStock),
-                          ),
-                          DropdownMenuItem(
-                            value: 'outofstock',
-                            child: Text(AppStrings.outOfStock),
-                          ),
-                          DropdownMenuItem(
-                            value: 'onbackorder',
-                            child: Text(AppStrings.onBackorder),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          setState(() {
-                            _stockStatus = value!;
-                          });
-                        },
-                      ),
-                      const SizedBox(height: AppDimensions.paddingM),
-
-                      // Backorders Dropdown
                       DropdownButtonFormField<String>(
                         initialValue: _backorders,
                         decoration: const InputDecoration(
-                          labelText: AppStrings.backorders,
+                          labelText: 'Backorders',
                           border: OutlineInputBorder(),
                         ),
                         items: const [
                           DropdownMenuItem(
                             value: 'no',
-                            child: Text(AppStrings.backordersNo),
+                            child: Text('Do not allow'),
                           ),
                           DropdownMenuItem(
                             value: 'notify',
-                            child: Text(AppStrings.backordersNotify),
+                            child: Text('Allow, but notify customer'),
                           ),
-                          DropdownMenuItem(
-                            value: 'yes',
-                            child: Text(AppStrings.backordersYes),
-                          ),
+                          DropdownMenuItem(value: 'yes', child: Text('Allow')),
                         ],
                         onChanged: (value) {
-                          setState(() {
-                            _backorders = value!;
-                          });
+                          if (value != null) {
+                            setState(() => _backorders = value);
+                          }
                         },
                       ),
                       const SizedBox(height: AppDimensions.paddingM),
                     ],
 
-                    // Sold Individually Checkbox
                     CheckboxListTile(
                       title: Text(
                         AppStrings.soldIndividually,
@@ -481,6 +634,86 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
 
                     const Divider(),
                     const SizedBox(height: AppDimensions.paddingM),
+                    Text('Other Options', style: AppTextStyles.headline6),
+                    const SizedBox(height: AppDimensions.paddingM),
+
+                    DropdownButtonFormField<String>(
+                      initialValue: _productStatus,
+                      decoration: const InputDecoration(
+                        labelText: 'Product Status',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'publish',
+                          child: Text('Online'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'pending',
+                          child: Text('Pending Review'),
+                        ),
+                        DropdownMenuItem(value: 'draft', child: Text('Draft')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _productStatus = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: AppDimensions.paddingM),
+
+                    DropdownButtonFormField<String>(
+                      initialValue: _catalogVisibility,
+                      decoration: const InputDecoration(
+                        labelText: 'Visibility',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'visible',
+                          child: Text('Visible'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'catalog',
+                          child: Text('Catalog only'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'search',
+                          child: Text('Search only'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'hidden',
+                          child: Text('Hidden'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _catalogVisibility = value);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: AppDimensions.paddingM),
+
+                    CustomTextField(
+                      controller: _purchaseNoteController,
+                      label: 'Purchase Note',
+                      hint: 'Message envoye au client apres achat',
+                      maxLines: 3,
+                    ),
+                    const SizedBox(height: AppDimensions.paddingM),
+
+                    SwitchListTile(
+                      title: const Text('Enable product reviews'),
+                      value: _reviewsAllowed,
+                      onChanged: (value) =>
+                          setState(() => _reviewsAllowed = value),
+                      activeThumbColor: AppColors.primary,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    const SizedBox(height: AppDimensions.paddingL),
+
+                    const Divider(),
+                    const SizedBox(height: AppDimensions.paddingM),
 
                     // Submit Button
                     CustomButton(
@@ -497,6 +730,37 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     );
   }
 
+  Widget _buildDateField({
+    required TextEditingController controller,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return TextFormField(
+      controller: controller,
+      readOnly: true,
+      onTap: onTap,
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+        suffixIcon: controller.text.isEmpty
+            ? const Icon(Icons.calendar_today_outlined)
+            : IconButton(
+                onPressed: () {
+                  setState(() {
+                    if (controller == _saleStartController) {
+                      _saleStartDate = null;
+                    } else {
+                      _saleEndDate = null;
+                    }
+                    controller.clear();
+                  });
+                },
+                icon: const Icon(Icons.close),
+              ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -506,6 +770,12 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
     _shortDescriptionController.dispose();
     _stockQuantityController.dispose();
     _lowStockAmountController.dispose();
+    _brandController.dispose();
+    _tagsController.dispose();
+    _skuController.dispose();
+    _purchaseNoteController.dispose();
+    _saleStartController.dispose();
+    _saleEndController.dispose();
     super.dispose();
   }
 }

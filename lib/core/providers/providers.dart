@@ -3,6 +3,7 @@ import 'package:ecoplat/features/profile/controller/manage_profile.dart';
 import 'package:ecoplat/features/profile/state/manage_profile.dart';
 import 'package:ecoplat/services/auth_service.dart';
 import 'package:ecoplat/services/order_service.dart';
+import 'package:ecoplat/services/payment_service.dart';
 import 'package:ecoplat/services/products_service.dart';
 import 'package:ecoplat/services/stores_service.dart';
 import 'package:ecoplat/services/categories_service.dart';
@@ -60,6 +61,10 @@ final userServiceProvider = Provider<UserService>(
 
 final orderServiceProvider = Provider<OrdersService>((ref) {
   return OrdersService(apiUrl: _defaultAPIUrlWP);
+});
+
+final paymentServiceProvider = Provider<PaymentService>((ref) {
+  return PaymentService();
 });
 
 final categoryServiceProvider = Provider<CategoryService>(

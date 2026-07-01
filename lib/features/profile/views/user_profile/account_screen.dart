@@ -232,22 +232,22 @@ class AccountScreen extends ConsumerWidget {
           ),
           child: ListTile(
             leading: Icon(
-              Icons.credit_card,
+              Icons.payments_outlined,
               color: AppColors.primary,
               size: AppDimensions.iconL,
             ),
             title: Text(
-              AppStrings.noPaymentMethods,
+              'Modes de paiement disponibles',
               style: AppTextStyles.bodyMedium,
             ),
             subtitle: Text(
-              AppStrings.addPaymentMethod,
+              'Paiement a la livraison ou paiement en ligne Konnect',
               style: AppTextStyles.bodySmall,
             ),
             trailing: Icon(
-              Icons.add_circle_outline,
+              Icons.arrow_forward_ios,
               color: AppColors.primary,
-              size: AppDimensions.iconL,
+              size: AppDimensions.iconS,
             ),
             onTap: () {
               Navigator.push(

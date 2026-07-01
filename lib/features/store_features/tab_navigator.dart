@@ -29,7 +29,7 @@ class TabNavigatorStore extends ConsumerWidget {
       const AddProductScreen(),
       const StoreProductsScreen(),
       const OrdersScreen(),
-      const ProfileScreen(),
+      const ProfileScreen(showCustomerOrderStats: false),
     ];
 
     return Scaffold(
@@ -56,7 +56,9 @@ class TabNavigatorStore extends ConsumerWidget {
               height: 28,
               width: 28,
               colorFilter: ColorFilter.mode(
-                index == selectedIndex ? AppColors.primary : AppColors.textSecondary,
+                index == selectedIndex
+                    ? AppColors.primary
+                    : AppColors.textSecondary,
                 BlendMode.srcIn,
               ),
             ),

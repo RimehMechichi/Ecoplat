@@ -7,7 +7,9 @@ import '../../../../core/core.dart';
 import 'package:ecoplat/services/products_service.dart';
 
 final storeProductsControllerProvider =
-    StateNotifierProvider<StoreProductsController, AsyncValue<List<Product>>>((ref) {
+    StateNotifierProvider<StoreProductsController, AsyncValue<List<Product>>>((
+      ref,
+    ) {
       final productService = ref.read(productServiceProvider);
       final authState = ref.read(signInControllerProvider);
       return StoreProductsController(
@@ -55,6 +57,25 @@ class StoreProductsController extends StateNotifier<AsyncValue<List<Product>>> {
     loadProducts(status: status);
   }
 
+  Future<void> deleteProduct(int productId) async {
+    if (token == null || token!.isEmpty) {
+      throw Exception(AppStrings.userNotLoggedIn);
+    }
+
+    final previousProducts = state.value ?? const <Product>[];
+    state = AsyncValue.data(
+      previousProducts.where((product) => product.id != productId).toList(),
+    );
+
+    try {
+      await productService.deleteProduct(productId, token!);
+      await loadProducts(status: currentStatus);
+    } catch (_) {
+      state = AsyncValue.data(previousProducts);
+      rethrow;
+    }
+  }
+
   Future<void> updateProductWithImages({
     required int productId,
     required Map<String, dynamic> updateData,
@@ -87,12 +108,12 @@ class StoreProductsController extends StateNotifier<AsyncValue<List<Product>>> {
         (p) => p.id == productId,
         orElse: () => throw Exception('Product not found'),
       );
-      
+
       // If product is being approved (status changes to publish)
       if (updateData.containsKey('status')) {
         final newStatus = updateData['status'];
         final oldStatus = product.status;
-        
+
         if (newStatus == 'publish' && oldStatus != 'publish') {
           // Product approved
           try {

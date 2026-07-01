@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:ecoplat/core/core.dart';
-import '../../../../components/app_cached_image.dart';
 
 class OrderedItemCard extends StatelessWidget {
   final int numOfItem;
@@ -131,7 +130,9 @@ class NumOfItems extends StatelessWidget {
       width: 24,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.all(Radius.circular(AppDimensions.radiusXS)),
+        borderRadius: const BorderRadius.all(
+          Radius.circular(AppDimensions.radiusXS),
+        ),
         border: Border.all(
           width: 0.5,
           color: AppColors.textSecondary.withValues(alpha: 0.3),
@@ -139,9 +140,7 @@ class NumOfItems extends StatelessWidget {
       ),
       child: Text(
         numOfItem.toString(),
-        style: AppTextStyles.labelLarge.copyWith(
-          color: AppColors.primary,
-        ),
+        style: AppTextStyles.labelLarge.copyWith(color: AppColors.primary),
       ),
     );
   }

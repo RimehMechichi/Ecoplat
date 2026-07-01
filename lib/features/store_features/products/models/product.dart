@@ -97,8 +97,33 @@ class Product {
         : price;
   }
 
+  bool get hasTrackedStock => manageStock;
+
+  int? get availableQuantity => manageStock ? (stockQuantity ?? 0) : null;
+
+  bool get isOutOfStock {
+    if (stockStatus == 'outofstock') return true;
+    if (manageStock && (stockQuantity ?? 0) <= 0) return true;
+    return false;
+  }
+
+  bool get hasLimitedQuantity => manageStock && availableQuantity != null;
+
+  bool canAddQuantity(int quantity) {
+    if (isOutOfStock || !purchasable) return false;
+    if (!manageStock) return true;
+    return quantity > 0 && quantity <= (stockQuantity ?? 0);
+  }
+
+  String get stockLabel {
+    if (isOutOfStock) return 'Rupture de stock';
+    if (manageStock) return 'Stock: ${stockQuantity ?? 0}';
+    return 'En stock';
+  }
+
   // Check if product is available
-  bool get isAvailable => stockStatus == 'instock' && purchasable;
+  bool get isAvailable =>
+      !isOutOfStock && stockStatus == 'instock' && purchasable;
 
   // Get first image URL for easy access
   String get firstImageUrl => images.isNotEmpty ? images.first.src : '';

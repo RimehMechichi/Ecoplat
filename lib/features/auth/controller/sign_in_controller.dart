@@ -75,69 +75,94 @@ class SignInController extends StateNotifier<SignInState> {
   // ── Google ─────────────────────────────────────────────────────────────────
 
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  bool _googleSignInInitialized = false;
+
+  Future<void> _ensureGoogleSignInInitialized() async {
+    if (_googleSignInInitialized) return;
+
+    final webClientId = dotenv.env['WEB_CLIENT_ID'];
+    if (webClientId == null || webClientId.isEmpty) {
+      throw StateError('Missing WEB_CLIENT_ID in environment configuration.');
+    }
+
+    await _googleSignIn.initialize(
+      serverClientId: kIsWeb || Platform.isAndroid ? webClientId : null,
+    );
+    _googleSignInInitialized = true;
+  }
 
   Future<void> signInWithGoogle() async {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
-      await _googleSignIn.initialize(
-        serverClientId: kIsWeb || Platform.isAndroid
-            ? dotenv.env['WEB_CLIENT_ID']
-            : null,
-      );
+      await _ensureGoogleSignInInitialized();
 
-      const scopes = [
-        'https://www.googleapis.com/auth/userinfo.email',
-        'https://www.googleapis.com/auth/userinfo.profile',
-        'openid',
-      ];
+      // v7+: signIn() was replaced by authenticate(). On user cancellation
+      // this throws a GoogleSignInException(code: canceled) instead of
+      // returning null — handled in the catch blocks below.
+      final googleUser = await _googleSignIn.authenticate();
 
-      final googleUser = await _googleSignIn.authenticate(scopeHint: scopes);
-      final googleAuth = googleUser.authentication;
-      final idToken = googleAuth.idToken;
-      final googleAuth2 = await googleUser.authorizationClient
-          .authorizationForScopes(scopes);
-      final accessToken = googleAuth2?.accessToken;
+      // authentication is now a synchronous getter (no await).
+      final idToken = googleUser.authentication.idToken;
 
-      if (accessToken != null && idToken != null) {
-        final response = await _authService.loginWithSocial('google', idToken);
-
-        if (response.token.isEmpty) {
-          state = state.copyWith(
-            isLoading: false,
-            errorMessage: 'Google sign-in failed.',
-          );
-          return;
-        }
-
-        await AuthLocalStorage.saveToken(response.token);
-        await _loadFreshUserData(response);
-
-        final space = response.hasStore ? 'store' : 'client';
-        await AuthLocalStorage.saveUserSpace(space);
-        _sendWelcomeEmail(
-          response,
-          fallbackEmail: googleUser.email,
-          fallbackName: googleUser.displayName,
-        );
-
-        await Future.delayed(
-          const Duration(milliseconds: AppConstants.postLoginDelayMs),
-        );
-
+      if (idToken == null) {
         state = state.copyWith(
           isLoading: false,
-          authResponse: response,
-          userSpace: space,
+          errorMessage:
+              'Google Sign-In configuration error: missing ID token.',
         );
-      } else {
+        return;
+      }
+
+      // Send token to your backend
+      final response = await _authService.loginWithSocial('google', idToken);
+
+      if (response.token.isEmpty) {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: 'Google sign-in failed. Please try again.',
+        );
+        return;
+      }
+
+      await AuthLocalStorage.saveToken(response.token);
+      await _loadFreshUserData(response);
+
+      final space = response.hasStore ? 'store' : 'client';
+      await AuthLocalStorage.saveUserSpace(space);
+      _sendWelcomeEmail(
+        response,
+        fallbackEmail: googleUser.email,
+        fallbackName: googleUser.displayName,
+      );
+
+      await Future.delayed(
+        const Duration(milliseconds: AppConstants.postLoginDelayMs),
+      );
+
+      state = state.copyWith(
+        isLoading: false,
+        authResponse: response,
+        userSpace: space,
+      );
+    } on GoogleSignInException catch (e) {
+      logger.e('Google sign-in error: ${e.code} - ${e.description}');
+      if (e.code == GoogleSignInExceptionCode.canceled) {
         state = state.copyWith(
           isLoading: false,
           errorMessage: 'Google sign-in cancelled.',
         );
+      } else {
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: _getUserFriendlyErrorMessage(e),
+        );
       }
     } catch (e) {
       logger.e('Google sign-in error: $e');
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: _getUserFriendlyErrorMessage(e),
+      );
     }
   }
 
@@ -198,7 +223,26 @@ class SignInController extends StateNotifier<SignInState> {
     }
   }
 
-  // ── Fresh data loader ──────────────────────────────────────────────────────
+  // ── Helper Methods ─────────────────────────────────────────────────────────
+
+  String _getUserFriendlyErrorMessage(dynamic error) {
+    final errorStr = error.toString().toLowerCase();
+
+    if (errorStr.contains('canceled') || errorStr.contains('cancelled')) {
+      return 'Sign-in was cancelled.';
+    }
+    if (errorStr.contains('network')) {
+      return 'Network error. Please check your connection.';
+    }
+    if (errorStr.contains('account reauth')) {
+      return 'Google Sign-In configuration error. Please contact support.';
+    }
+    if (errorStr.contains('sha')) {
+      return 'App configuration error. Please contact support.';
+    }
+
+    return 'Google sign-in failed. Please try again.';
+  }
 
   void _sendWelcomeEmail(
     AuthResponse response, {
@@ -236,7 +280,7 @@ class SignInController extends StateNotifier<SignInState> {
         ref.read(profileCompletedProvider.notifier).state = store
             .checkCompleteProfileStore();
 
-        // ✅ Invalidate dashboard so it re-fetches for THIS vendor
+        // Invalidate dashboard so it re-fetches for THIS vendor
         ref.invalidate(dashboardControllerProvider);
       }
 
