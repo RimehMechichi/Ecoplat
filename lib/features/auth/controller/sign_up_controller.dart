@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/legacy.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/email_service.dart';
+import '../../../core/constants/app_strings.dart';
 import '../models/signup_form_vendor.dart';
 
 class SignUpState {
@@ -50,7 +51,6 @@ class SignUpController extends StateNotifier<SignUpState> {
       );
 
       if (response.success) {
-        // fire-and-forget, don't block registration on email failure
         EmailService.sendWelcomeEmail(
           toEmail: email,
           userName: '$firstName $lastName',
@@ -61,7 +61,7 @@ class SignUpController extends StateNotifier<SignUpState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: e.toString().replaceFirst("Exception: ", ""),
+        errorMessage: AppStrings.somethingWentWrong,
       );
     }
   }
@@ -84,8 +84,16 @@ class SignUpController extends StateNotifier<SignUpState> {
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: e.toString().replaceFirst("Exception: ", ""),
+        errorMessage: AppStrings.somethingWentWrong,
       );
     }
+  }
+
+  void clearError() {
+    state = state.copyWith(errorMessage: null);
+  }
+
+  void reset() {
+    state = SignUpState();
   }
 }

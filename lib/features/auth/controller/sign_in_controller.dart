@@ -12,6 +12,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import '../state/sign_in_state.dart';
 import '../../../core/constants/auth_local_storage.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/app_strings.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/email_service.dart';
 import '../../../core/utils/logger.dart';
@@ -29,7 +30,7 @@ class SignInController extends StateNotifier<SignInState> {
     if (email.trim().isEmpty || password.trim().isEmpty) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Please enter your email and password.',
+        errorMessage: AppStrings.enterEmailAndPassword,
       );
       return;
     }
@@ -42,7 +43,7 @@ class SignInController extends StateNotifier<SignInState> {
       if (response.token.isEmpty) {
         state = state.copyWith(
           isLoading: false,
-          errorMessage: 'Incorrect email or password.',
+          errorMessage: AppStrings.invalidCredentials,
         );
         return;
       }
@@ -62,12 +63,13 @@ class SignInController extends StateNotifier<SignInState> {
         isLoading: false,
         authResponse: response,
         userSpace: space,
+        errorMessage: null,
       );
     } catch (e) {
       logger.e('SignInController.signIn error: $e');
       state = state.copyWith(
         isLoading: false,
-        errorMessage: e.toString().replaceFirst('Exception: ', ''),
+        errorMessage: AppStrings.somethingWentWrong,
       );
     }
   }
@@ -82,7 +84,7 @@ class SignInController extends StateNotifier<SignInState> {
 
     final webClientId = dotenv.env['WEB_CLIENT_ID'];
     if (webClientId == null || webClientId.isEmpty) {
-      throw StateError('Missing WEB_CLIENT_ID in environment configuration.');
+      throw StateError(AppStrings.apiConfigMissing);
     }
 
     await _googleSignIn.initialize(
@@ -96,30 +98,24 @@ class SignInController extends StateNotifier<SignInState> {
     try {
       await _ensureGoogleSignInInitialized();
 
-      // v7+: signIn() was replaced by authenticate(). On user cancellation
-      // this throws a GoogleSignInException(code: canceled) instead of
-      // returning null — handled in the catch blocks below.
       final googleUser = await _googleSignIn.authenticate();
 
-      // authentication is now a synchronous getter (no await).
       final idToken = googleUser.authentication.idToken;
 
       if (idToken == null) {
         state = state.copyWith(
           isLoading: false,
-          errorMessage:
-              'Google Sign-In configuration error: missing ID token.',
+          errorMessage: AppStrings.apiConfigMissing,
         );
         return;
       }
 
-      // Send token to your backend
       final response = await _authService.loginWithSocial('google', idToken);
 
       if (response.token.isEmpty) {
         state = state.copyWith(
           isLoading: false,
-          errorMessage: 'Google sign-in failed. Please try again.',
+          errorMessage: AppStrings.signInFailed,
         );
         return;
       }
@@ -143,25 +139,26 @@ class SignInController extends StateNotifier<SignInState> {
         isLoading: false,
         authResponse: response,
         userSpace: space,
+        errorMessage: null,
       );
     } on GoogleSignInException catch (e) {
       logger.e('Google sign-in error: ${e.code} - ${e.description}');
       if (e.code == GoogleSignInExceptionCode.canceled) {
         state = state.copyWith(
           isLoading: false,
-          errorMessage: 'Google sign-in cancelled.',
+          errorMessage: AppStrings.signInCanceled,
         );
       } else {
         state = state.copyWith(
           isLoading: false,
-          errorMessage: _getUserFriendlyErrorMessage(e),
+          errorMessage: _getGoogleErrorMessage(e),
         );
       }
     } catch (e) {
       logger.e('Google sign-in error: $e');
       state = state.copyWith(
         isLoading: false,
-        errorMessage: _getUserFriendlyErrorMessage(e),
+        errorMessage: _getGoogleErrorMessage(e),
       );
     }
   }
@@ -185,7 +182,7 @@ class SignInController extends StateNotifier<SignInState> {
         if (response.token.isEmpty) {
           state = state.copyWith(
             isLoading: false,
-            errorMessage: 'Apple sign-in failed.',
+            errorMessage: AppStrings.signInFailed,
           );
           return;
         }
@@ -210,38 +207,42 @@ class SignInController extends StateNotifier<SignInState> {
           isLoading: false,
           authResponse: response,
           userSpace: space,
+          errorMessage: null,
         );
       } else {
         state = state.copyWith(
           isLoading: false,
-          errorMessage: 'Apple Sign In failed: No token',
+          errorMessage: AppStrings.signInFailed,
         );
       }
     } catch (e) {
       logger.e('Apple sign-in error: $e');
-      state = state.copyWith(isLoading: false, errorMessage: e.toString());
+      state = state.copyWith(
+        isLoading: false,
+        errorMessage: AppStrings.somethingWentWrong,
+      );
     }
   }
 
   // ── Helper Methods ─────────────────────────────────────────────────────────
 
-  String _getUserFriendlyErrorMessage(dynamic error) {
+  String _getGoogleErrorMessage(dynamic error) {
     final errorStr = error.toString().toLowerCase();
 
     if (errorStr.contains('canceled') || errorStr.contains('cancelled')) {
-      return 'Sign-in was cancelled.';
+      return AppStrings.signInCanceled;
     }
-    if (errorStr.contains('network')) {
-      return 'Network error. Please check your connection.';
+    if (errorStr.contains('network') || errorStr.contains('connection')) {
+      return AppStrings.networkError;
     }
-    if (errorStr.contains('account reauth')) {
-      return 'Google Sign-In configuration error. Please contact support.';
+    if (errorStr.contains('account reauth') || errorStr.contains('sha')) {
+      return AppStrings.apiConfigMissing;
     }
-    if (errorStr.contains('sha')) {
-      return 'App configuration error. Please contact support.';
+    if (errorStr.contains('timeout')) {
+      return AppStrings.requestTimeout;
     }
 
-    return 'Google sign-in failed. Please try again.';
+    return AppStrings.signInFailed;
   }
 
   void _sendWelcomeEmail(
@@ -280,7 +281,6 @@ class SignInController extends StateNotifier<SignInState> {
         ref.read(profileCompletedProvider.notifier).state = store
             .checkCompleteProfileStore();
 
-        // Invalidate dashboard so it re-fetches for THIS vendor
         ref.invalidate(dashboardControllerProvider);
       }
 
@@ -328,6 +328,7 @@ class SignInController extends StateNotifier<SignInState> {
         isLoading: false,
         authResponse: response,
         userSpace: resolvedSpace,
+        errorMessage: null,
       );
 
       logger.d(
@@ -338,7 +339,11 @@ class SignInController extends StateNotifier<SignInState> {
       );
     } catch (e) {
       logger.w('loadUser: network error, keeping token: $e');
-      state = state.copyWith(isLoading: false, userSpace: space);
+      state = state.copyWith(
+        isLoading: false,
+        userSpace: space,
+        errorMessage: AppStrings.connectionLost,
+      );
     }
   }
 
@@ -349,6 +354,18 @@ class SignInController extends StateNotifier<SignInState> {
     ref.read(userProfileControllerProvider.notifier).clear();
     ref.read(profileCompletedProvider.notifier).state = false;
     ref.invalidate(dashboardControllerProvider);
+    state = const SignInState();
+  }
+
+  // ── Clear error ────────────────────────────────────────────────────────────
+
+  void clearError() {
+    state = state.copyWith(errorMessage: null);
+  }
+
+  // ── Reset state ────────────────────────────────────────────────────────────
+
+  void reset() {
     state = const SignInState();
   }
 }

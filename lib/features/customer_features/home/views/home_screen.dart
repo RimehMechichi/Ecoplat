@@ -1,3 +1,4 @@
+// lib/features/customer_features/home/views/home_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
@@ -7,7 +8,6 @@ import '../controller/categories_controller.dart';
 import '../components/card_product.dart';
 import '../components/category_carousel.dart';
 import '../../products/state/product_state.dart';
-
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -79,6 +79,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Padding(
             padding: const EdgeInsets.all(AppDimensions.paddingL),
             child: SearchTextField(
+              hintText: AppStrings.searchRestaurantHint,
               onChanged: (query) {
                 if (query.isNotEmpty) {
                   ref.read(productControllerProvider.notifier)
@@ -92,7 +93,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           if (stateCategories.isLoading)
             const SizedBox(
               height: 35,
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                ),
+              ),
             )
           else if (stateCategories.errorMessage != null)
             SizedBox(
@@ -211,8 +216,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       itemBuilder: (context, index) {
         if (index == products.length) {
           return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20.0),
-            child: Center(child: CircularProgressIndicator()),
+            padding: EdgeInsets.symmetric(vertical: AppDimensions.paddingL),
+            child: Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+              ),
+            ),
           );
         }
         final product = products[index];

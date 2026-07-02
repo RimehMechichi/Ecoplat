@@ -1,3 +1,4 @@
+// lib/features/customer_features/booking/booking_screen.dart
 import 'package:ecoplat/features/store_features/orders/models/order_entity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +23,7 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
   bool _isSubmitting = false;
 
   final _nameController = TextEditingController();
-  final _prenomController = TextEditingController();
+  final _firstNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _notesController = TextEditingController();
@@ -30,7 +31,7 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
   @override
   void dispose() {
     _nameController.dispose();
-    _prenomController.dispose();
+    _firstNameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
     _notesController.dispose();
@@ -44,30 +45,30 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
     final user = ref.read(signInControllerProvider).authResponse;
     if (_isOnlinePayment && (user == null || user.token.isEmpty)) {
       _showSnackBar(
-        'Veuillez vous connecter pour payer en ligne.',
-        Colors.orange,
+        AppStrings.pleaseLoginForOnlinePayment,
+        AppColors.warning,
       );
       return;
     }
 
     final cartItems = ref.read(cartControllerProvider).items;
     if (cartItems.isEmpty) {
-      _showSnackBar('Votre panier est vide.', Colors.orange);
+      _showSnackBar(AppStrings.cartEmpty, AppColors.warning);
       return;
     }
 
     final order = OrderEntity(
       customerId: user?.userId ?? 0,
-      firstName: _nameController.text.trim(),
-      lastName: _prenomController.text.trim(),
+      firstName: _firstNameController.text.trim(),
+      lastName: _nameController.text.trim(),
       email: _emailController.text.trim(),
       phone: _phoneController.text.trim(),
       note: _notesController.text.trim(),
       products: ref.read(cartControllerProvider).items,
       paymentMethod: _isOnlinePayment ? 'konnect' : 'cod',
       paymentMethodTitle: _isOnlinePayment
-          ? 'Paiement Konnect'
-          : 'Paiement a la livraison',
+          ? AppStrings.onlinePayment
+          : AppStrings.cashOnDelivery,
     );
 
     var keepSubmitting = false;
@@ -84,7 +85,10 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      _showSnackBar('Erreur lors de la commande : $e', Colors.red);
+      _showSnackBar(
+        '${AppStrings.errorCreatingOrder}: ${_plainErrorMessage(e)}',
+        AppColors.error,
+      );
     } finally {
       if (mounted && !keepSubmitting) {
         setState(() => _isSubmitting = false);
@@ -95,7 +99,7 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
   Future<bool> _processOnlinePayment(OrderEntity order) async {
     final user = ref.read(signInControllerProvider).authResponse;
     if (user == null || user.token.isEmpty) {
-      throw Exception('Session utilisateur introuvable.');
+      throw Exception(AppStrings.sessionExpired);
     }
 
     final createdOrder = await ref
@@ -131,24 +135,26 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
               order: order,
               createdOrder: createdOrder,
               status: 'processing',
-              statusLabel: 'paiement confirme',
+              statusLabel: AppStrings.statusProcessing,
             );
         ref.read(cartControllerProvider.notifier).clearCart();
         _showSuccessAndNavigate();
         return true;
       } else {
         _showSnackBar(
-          "Commande en attente. Le paiement n'est pas encore confirme.",
-          Colors.orange,
+          AppStrings.paymentPendingMessage,
+          AppColors.warning,
         );
         return false;
       }
     } catch (e) {
       final cancelled = await _cancelCreatedOnlineOrder(createdOrder);
       final cancelMessage = cancelled
-          ? 'La commande temporaire #${createdOrder.id} a ete annulee.'
-          : "La commande temporaire #${createdOrder.id} n'a pas pu etre annulee automatiquement.";
-      throw PaymentException('${_plainErrorMessage(e)} $cancelMessage');
+          ? AppStrings.orderCancelled
+          : AppStrings.orderNotCancelled;
+      throw PaymentException(
+        '${_plainErrorMessage(e)} ${AppStrings.paymentFailedDetails} $cancelMessage',
+      );
     }
   }
 
@@ -207,31 +213,29 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
                 setDialogState(() {
                   checking = false;
                   message =
-                      'Paiement pas encore confirme. Statut commande: ${order.status}.';
+                      '${AppStrings.paymentNotConfirmed} ${AppStrings.status}: ${order.status}.';
                 });
               } catch (e) {
                 if (!context.mounted) return;
                 setDialogState(() {
                   checking = false;
-                  message = e.toString();
+                  message = _plainErrorMessage(e);
                 });
               }
             }
 
             return AlertDialog(
-              title: const Text('Verification du paiement'),
+              title: Text(AppStrings.verifyPayment),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Apres le paiement Konnect, revenez ici et verifiez le statut.',
-                  ),
+                  Text(AppStrings.paymentVerificationMessage),
                   if (message != null) ...[
                     const SizedBox(height: 12),
                     Text(
                       message!,
-                      style: const TextStyle(color: Colors.orange),
+                      style: TextStyle(color: AppColors.warning),
                     ),
                   ],
                 ],
@@ -241,7 +245,7 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
                   onPressed: checking
                       ? null
                       : () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Plus tard'),
+                  child: Text(AppStrings.later),
                 ),
                 ElevatedButton(
                   onPressed: checking ? null : verifyPayment,
@@ -251,7 +255,7 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
                           width: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Verifier'),
+                      : Text(AppStrings.verify),
                 ),
               ],
             );
@@ -266,7 +270,7 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
   void _showSuccessAndNavigate() {
     if (!mounted) return;
 
-    _showSnackBar('Commande passee avec succes !', AppColors.success);
+    _showSnackBar(AppStrings.orderPlaced, AppColors.success);
 
     Future.delayed(const Duration(seconds: 1), () {
       if (!mounted) return;
@@ -281,7 +285,15 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
   void _showSnackBar(String message, Color color) {
     ScaffoldMessenger.of(
       context,
-    ).showSnackBar(SnackBar(content: Text(message), backgroundColor: color));
+    ).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(color: Colors.white),
+        ),
+        backgroundColor: color,
+      ),
+    );
   }
 
   @override
@@ -293,32 +305,30 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Reserver votre commande',
-          style: TextStyle(fontSize: 16),
+        title: Text(
+          AppStrings.reserveYourOrder,
+          style: AppTextStyles.headline6,
         ),
         centerTitle: true,
       ),
       resizeToAvoidBottomInset: true,
       body: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppDimensions.paddingL),
         child: Form(
           key: _formKey,
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Pour finaliser votre reservation, veuillez completer les champs obligatoires.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black54,
+                Text(
+                  AppStrings.bookingInstructions,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppDimensions.paddingL),
                 CheckboxListTile(
-                  title: const Text('Utiliser mes informations enregistrees'),
+                  title: Text(AppStrings.useSavedInfo),
                   value: _useSavedInfo,
                   onChanged: (val) {
                     setState(() {
@@ -326,106 +336,108 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
                       if (_useSavedInfo && user != null) {
                         _nameController.text = user.userDisplayName;
                         _emailController.text = user.userEmail;
-                        _prenomController.text = user.userNicename;
+                        _firstNameController.text = user.userNicename;
                       }
                     });
                   },
                   controlAffinity: ListTileControlAffinity.leading,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: AppDimensions.paddingL),
                 Row(
                   children: [
                     Expanded(
                       child: TextFormField(
                         controller: _nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Nom *',
-                          hintText: 'nom',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: '${AppStrings.lastName} *',
+                          hintText: AppStrings.enterLastName,
+                          border: const OutlineInputBorder(),
                         ),
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Veuillez entrer votre nom'
+                            ? AppStrings.lastNameRequired
                             : null,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: AppDimensions.paddingS),
                     Expanded(
                       child: TextFormField(
-                        controller: _prenomController,
-                        decoration: const InputDecoration(
-                          labelText: 'Prenom *',
-                          border: OutlineInputBorder(),
+                        controller: _firstNameController,
+                        decoration: InputDecoration(
+                          labelText: '${AppStrings.firstName} *',
+                          hintText: AppStrings.enterFirstName,
+                          border: const OutlineInputBorder(),
                         ),
                         validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Veuillez entrer votre prenom'
+                            ? AppStrings.firstNameRequired
                             : null,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppDimensions.paddingL),
                 TextFormField(
                   controller: _emailController,
-                  decoration: const InputDecoration(
-                    labelText: 'Email *',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: '${AppStrings.email} *',
+                    hintText: AppStrings.enterEmail,
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.emailAddress,
                   validator: (v) {
                     if (v == null || v.trim().isEmpty) {
-                      return 'Veuillez entrer votre email';
+                      return AppStrings.emailRequired;
                     }
-                    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(v.trim())) {
-                      return 'Veuillez entrer un email valide';
+                    if (!RegExp(AppConstants.emailRegex).hasMatch(v.trim())) {
+                      return AppStrings.invalidEmail;
                     }
                     return null;
                   },
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppDimensions.paddingL),
                 TextFormField(
                   controller: _phoneController,
-                  decoration: const InputDecoration(
-                    labelText: 'Telephone *',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: '${AppStrings.phoneNumber} *',
+                    hintText: AppStrings.enterPhoneNumber,
+                    border: const OutlineInputBorder(),
                   ),
                   keyboardType: TextInputType.phone,
                   validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Veuillez entrer votre numero de telephone'
+                      ? AppStrings.phoneRequired
                       : null,
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppDimensions.paddingL),
                 TextFormField(
                   controller: _notesController,
-                  decoration: const InputDecoration(
-                    labelText: 'Notes de commande (facultatif)',
-                    border: OutlineInputBorder(),
+                  decoration: InputDecoration(
+                    labelText: AppStrings.orderNotesOptional,
+                    hintText: AppStrings.orderNotesHint,
+                    border: const OutlineInputBorder(),
                   ),
                   maxLines: 3,
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppDimensions.paddingXL),
                 const Divider(thickness: 2),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppDimensions.paddingL),
                 Text(
-                  'Mode de paiement',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                  AppStrings.paymentMethodTitle,
+                  style: AppTextStyles.headline6.copyWith(
                     color: AppColors.primary,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppDimensions.paddingM),
                 _buildPaymentMethodSelector(),
                 const Divider(thickness: 2),
-                const SizedBox(height: 16),
+                const SizedBox(height: AppDimensions.paddingL),
                 _buildTotalSection(totalAmount),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppDimensions.paddingXL),
                 _buildSubmitButton(ordersState, totalAmount),
                 if (ordersState.error != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 16),
+                    padding: const EdgeInsets.only(top: AppDimensions.paddingL),
                     child: Text(
                       ordersState.error!,
-                      style: const TextStyle(color: Colors.red),
+                      style: TextStyle(color: AppColors.error),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -442,15 +454,15 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
       children: [
         _buildPaymentOption(
           selected: !_isOnlinePayment,
-          title: 'Paiement a la livraison',
-          subtitle: 'Payer a la reception de votre commande',
+          title: AppStrings.cashOnDelivery,
+          subtitle: AppStrings.cashOnDeliverySubtitle,
           icon: Icons.payments_outlined,
           onTap: () => setState(() => _isOnlinePayment = false),
         ),
         _buildPaymentOption(
           selected: _isOnlinePayment,
-          title: 'Paiement en ligne',
-          subtitle: 'Paiement securise via Konnect',
+          title: AppStrings.onlinePayment,
+          subtitle: AppStrings.onlinePaymentSubtitle,
           icon: Icons.credit_card_outlined,
           onTap: () => setState(() => _isOnlinePayment = true),
         ),
@@ -469,7 +481,7 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppDimensions.radiusM),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: AppDimensions.paddingS),
         child: Row(
           children: [
             Icon(
@@ -478,15 +490,15 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
                   : Icons.radio_button_unchecked,
               color: AppColors.primary,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppDimensions.paddingM),
             Icon(icon, color: AppColors.primary),
-            const SizedBox(width: 12),
+            const SizedBox(width: AppDimensions.paddingM),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: AppTextStyles.bodyMedium),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppDimensions.paddingXS),
                   Text(
                     subtitle,
                     style: AppTextStyles.bodySmall.copyWith(
@@ -506,15 +518,13 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text(
-          'Total a payer:',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        Text(
+          AppStrings.totalToPay,
+          style: AppTextStyles.headline6,
         ),
         Text(
-          '${totalAmount.toStringAsFixed(2)} DT',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+          '${totalAmount.toStringAsFixed(2)} ${AppStrings.currency}',
+          style: AppTextStyles.headline5.copyWith(
             color: AppColors.primary,
           ),
         ),
@@ -525,24 +535,35 @@ class _BookingFormPageState extends ConsumerState<BookingFormScreen> {
   Widget _buildSubmitButton(dynamic ordersState, double totalAmount) {
     final isLoading = _isSubmitting || (ordersState.loading as bool);
     final buttonText = isLoading
-        ? 'Traitement...'
+        ? AppStrings.processing
         : _isOnlinePayment
-        ? 'Payer ${totalAmount.toStringAsFixed(2)} DT'
-        : 'Confirmer la commande';
+        ? '${AppStrings.pay} ${totalAmount.toStringAsFixed(2)} ${AppStrings.currency}'
+        : AppStrings.confirmOrder;
 
     return SizedBox(
       width: double.infinity,
-      height: 50,
+      height: AppDimensions.buttonHeight,
       child: ElevatedButton(
         onPressed: isLoading ? null : _submitOrder,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
           foregroundColor: Colors.white,
           disabledBackgroundColor: Colors.grey[300],
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppDimensions.radiusL),
+          ),
         ),
         child: isLoading
-            ? const CircularProgressIndicator(color: Colors.white)
-            : Text(buttonText),
+            ? const CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              )
+            : Text(
+                buttonText,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
       ),
     );
   }

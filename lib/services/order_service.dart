@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../core/core.dart';
+import '../core/constants/app_constants.dart';
 import 'base_service.dart';
 import '../features/customer_features/orders/models/order.dart';
 import '../features/store_features/orders/models/order_entity.dart';
@@ -17,7 +18,7 @@ class OrdersService extends BaseService {
 
       if (consumerKey == null || consumerSecret == null) {
         throw ServerException(
-          message: 'Configuration API manquante',
+          message: AppStrings.apiConfigMissing,
           statusCode: 500,
         );
       }
@@ -25,10 +26,9 @@ class OrdersService extends BaseService {
       final basicAuth =
           'Basic ${base64Encode(utf8.encode('$consumerKey:$consumerSecret'))}';
 
-      // Use Dio directly for this request with basic auth
       final dio = Dio();
       final response = await dio.get(
-        '$apiUrl/wc/v3/orders?customer=$customerId',
+        '${AppConstants.baseUrl}${AppConstants.orderCustomer}$customerId',
         options: Options(
           headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
@@ -48,7 +48,7 @@ class OrdersService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: 'Erreur lors du chargement des commandes',
+        message: AppStrings.errorLoadingOrders,
         statusCode: 500,
       );
     }
@@ -61,7 +61,7 @@ class OrdersService extends BaseService {
 
       if (consumerKey == null || consumerSecret == null) {
         throw ServerException(
-          message: 'Configuration API manquante',
+          message: AppStrings.apiConfigMissing,
           statusCode: 500,
         );
       }
@@ -71,7 +71,7 @@ class OrdersService extends BaseService {
 
       final dio = Dio();
       final response = await dio.get(
-        '$apiUrl/wc/v3/orders/$orderId',
+        '${AppConstants.baseUrl}${AppConstants.orderById}/$orderId',
         options: Options(
           headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
@@ -90,7 +90,7 @@ class OrdersService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: 'Erreur lors du chargement de la commande',
+        message: AppStrings.errorLoadingOrder,
         statusCode: 500,
       );
     }
@@ -104,7 +104,7 @@ class OrdersService extends BaseService {
 
       if (consumerKey == null || consumerSecret == null) {
         throw ServerException(
-          message: 'Configuration API manquante',
+          message: AppStrings.apiConfigMissing,
           statusCode: 500,
         );
       }
@@ -114,7 +114,7 @@ class OrdersService extends BaseService {
 
       final dio = Dio();
       final response = await dio.post(
-        '$apiUrl/wc/v3/orders',
+        '${AppConstants.baseUrl}${AppConstants.orderCreate}',
         data: orderData.toJson(),
         options: Options(
           headers: {
@@ -137,7 +137,7 @@ class OrdersService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: 'Erreur lors de la création de la commande',
+        message: AppStrings.errorCreatingOrder,
         statusCode: 500,
       );
     }
@@ -150,7 +150,7 @@ class OrdersService extends BaseService {
 
       if (consumerKey == null || consumerSecret == null) {
         throw ServerException(
-          message: 'Configuration API manquante',
+          message: AppStrings.apiConfigMissing,
           statusCode: 500,
         );
       }
@@ -160,7 +160,7 @@ class OrdersService extends BaseService {
 
       final dio = Dio();
       final response = await dio.put(
-        '$apiUrl/wc/v3/orders/$orderId',
+        '${AppConstants.baseUrl}${AppConstants.orderUpdate}/$orderId',
         data: {'status': 'cancelled'},
         options: Options(
           headers: {
@@ -183,7 +183,7 @@ class OrdersService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: "Erreur lors de l'annulation de la commande",
+        message: AppStrings.errorCancellingOrder,
         statusCode: 500,
       );
     }

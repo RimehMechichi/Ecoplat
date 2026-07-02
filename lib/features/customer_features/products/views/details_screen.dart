@@ -1,3 +1,4 @@
+// lib/features/customer_features/products/views/details_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
@@ -6,7 +7,6 @@ import '../../stores/models/store.dart';
 import '../../addToOrder/views/add_to_order_screen.dart';
 import '../components/card_header.dart';
 import '../state/product_state.dart';
-
 
 class DetailsScreen extends ConsumerWidget {
   final int storeId;
@@ -28,10 +28,10 @@ class DetailsScreen extends ConsumerWidget {
           children: [
             StoreHeaderCard(
               storeName: store?.storeName ?? AppStrings.unknownStore,
-              address: "${store?.address.street1}, ${store?.address.city}, ${store?.address.state}",
-              rating: 4.5,
+              address: "${store?.address.street1 ?? ''}, ${store?.address.city ?? ''}, ${store?.address.state ?? ''}",
+              rating: store?.rating.numericRating ?? 0.0,
               phone: "+216 ${store?.phone ?? ''}",
-              imageUrl: store?.gravatar ?? "",
+              imageUrl: store?.gravatar ?? '',
             ),
             Expanded(
               child: _buildContent(context, productState),
@@ -51,7 +51,7 @@ class DetailsScreen extends ConsumerWidget {
       return ErrorStateWidget(
         message: productState.error,
         onRetry: () {
-          // Retry logic
+          // Retry logic - refresh products for this store
         },
         buttonText: AppStrings.retry,
       );
@@ -67,6 +67,7 @@ class DetailsScreen extends ConsumerWidget {
 
     final grouped = _groupProductsByCategory(productState.products);
     return ListView(
+      padding: const EdgeInsets.only(bottom: AppDimensions.paddingL),
       children: grouped.entries.map((entry) {
         return _buildCategorySection(context, entry.key, entry.value);
       }).toList(),
@@ -115,7 +116,7 @@ class DetailsScreen extends ConsumerWidget {
             description: product.shortDescription.isNotEmpty
                 ? product.cleanShortDescription
                 : AppStrings.noDescription,
-            image: product.images.isNotEmpty ? product.images[0].src : "",
+            image: product.images.isNotEmpty ? product.images[0].src : '',
             foodType: product.categories.isNotEmpty
                 ? product.categories.first.name
                 : AppStrings.various,

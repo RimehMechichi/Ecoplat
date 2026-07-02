@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ecoplat/core/core.dart';
 import 'package:ecoplat/features/customer_features/booking/booking_screen.dart';
-import 'package:ecoplat/features/Welcome_main/client_nav_bar.dart'; 
+import 'package:ecoplat/features/Welcome_main/client_nav_bar.dart';
 import '../components/order_item_card.dart';
 import '../components/price_row.dart';
 import '../components/total_price.dart';
@@ -59,7 +59,9 @@ class OrderDetailsScreen extends ConsumerWidget {
                       return OrderedItemCard(
                         numOfItem: item.quantity,
                         title: product.name,
-                        imageProduct: product.images.first.src,
+                        imageProduct: product.images.isNotEmpty
+                            ? product.images.first.src
+                            : '',
                         price: item.totalPrice,
                         onIncrease: () => cartController.updateQuantity(
                           product.id,
@@ -97,7 +99,7 @@ class OrderDetailsScreen extends ConsumerWidget {
                   CustomButton(
                     text: AppStrings.bookNow,
                     onPressed: () {
-                      if (userId != null) {
+                      if (userId != null && userId > 0) {
                         Navigator.pushReplacement(
                           context,
                           MaterialPageRoute(

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
+import '../core/constants/app_constants.dart';
 
 class PaymentException implements Exception {
   final String message;
@@ -111,7 +112,7 @@ class PaymentService {
     final configured = dotenv.env['API_URL_WP']?.trim();
     var baseUrl = configured != null && configured.isNotEmpty
         ? configured
-        : 'https://ecoplat.tn';
+        : AppConstants.baseUrl.replaceAll('/wp-json', '');
 
     while (baseUrl.endsWith('/')) {
       baseUrl = baseUrl.substring(0, baseUrl.length - 1);

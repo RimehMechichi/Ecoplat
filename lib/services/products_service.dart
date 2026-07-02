@@ -1,9 +1,9 @@
-// lib/services/products_service.dart
 import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../core/core.dart';
+import '../core/constants/app_constants.dart';
 import 'base_service.dart';
 import '../features/store_features/products/models/product.dart';
 
@@ -53,7 +53,7 @@ class ProductService extends BaseService {
 
       final dio = Dio();
       final response = await dio.get(
-        'https://ecoplat.tn/wp-json/wc/v3/products/',
+        '${AppConstants.baseUrl}${AppConstants.products}',
         queryParameters: queryParams,
         options: Options(
           headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
@@ -100,7 +100,7 @@ class ProductService extends BaseService {
 
       final dio = Dio();
       final response = await dio.get(
-        'https://ecoplat.tn/wp-json/wc/v3/products/$productId',
+        '${AppConstants.baseUrl}${AppConstants.productById}/$productId',
         options: Options(
           headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
         ),
@@ -135,7 +135,7 @@ class ProductService extends BaseService {
   }) async {
     try {
       final response = await get(
-        'https://ecoplat.tn/wp-json/dokan/v1/stores/$storeId/products',
+        '${AppConstants.baseUrl}${AppConstants.storeById}/$storeId/products',
         queryParameters: {'per_page': perPage, 'page': page},
       );
 
@@ -183,7 +183,7 @@ class ProductService extends BaseService {
 
       final dio = Dio();
       final response = await dio.get(
-        'https://ecoplat.tn/wp-json/wc/v3/products',
+        '${AppConstants.baseUrl}${AppConstants.products}',
         queryParameters: {
           'category': categoryId,
           'per_page': perPage,
@@ -238,7 +238,7 @@ class ProductService extends BaseService {
 
       final dio = Dio();
       final response = await dio.get(
-        'https://ecoplat.tn/wp-json/wc/v3/products',
+        '${AppConstants.baseUrl}${AppConstants.products}',
         queryParameters: {'tag': tag, 'per_page': perPage, 'page': page},
         options: Options(
           headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
@@ -282,7 +282,7 @@ class ProductService extends BaseService {
       }
 
       final response = await get(
-        'https://ecoplat.tn/wp-json/dokan/v1/products',
+        '${AppConstants.baseUrl}${AppConstants.productVendor}',
         token: token,
         queryParameters: queryParams,
       );
@@ -316,7 +316,7 @@ class ProductService extends BaseService {
   ) async {
     try {
       final response = await post(
-        'https://ecoplat.tn/wp-json/dokan/v1/products',
+        '${AppConstants.baseUrl}${AppConstants.productCreate}',
         data: productData,
         token: token,
       );
@@ -350,7 +350,7 @@ class ProductService extends BaseService {
   ) async {
     try {
       final response = await post(
-        'https://ecoplat.tn/wp-json/dokan/v1/products/$id',
+        '${AppConstants.baseUrl}${AppConstants.productUpdate}/$id',
         data: productData,
         token: token,
       );
@@ -380,7 +380,7 @@ class ProductService extends BaseService {
   Future<void> deleteProduct(int id, String token) async {
     try {
       final response = await delete(
-        'https://ecoplat.tn/wp-json/dokan/v1/products/$id',
+        '${AppConstants.baseUrl}${AppConstants.productDelete}/$id',
         token: token,
       );
 
@@ -399,7 +399,7 @@ class ProductService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: 'Erreur lors de la suppression du produit',
+        message: AppStrings.errorDeletingProduct,
         statusCode: 500,
       );
     }
@@ -411,7 +411,7 @@ class ProductService extends BaseService {
   Future<int> uploadImage(File file, String token) async {
     try {
       final response = await uploadFile(
-        'https://ecoplat.tn/wp-json/wp/v2/media',
+        '${AppConstants.baseUrl}/wp/v2/media',
         filePath: file.path,
         fieldName: 'file',
         token: token,
@@ -460,7 +460,7 @@ class ProductService extends BaseService {
 
       final dio = Dio();
       final response = await dio.get(
-        'https://ecoplat.tn/wp-json/wc/v3/products',
+        '${AppConstants.baseUrl}${AppConstants.products}',
         queryParameters: {'search': query, 'per_page': perPage, 'page': page},
         options: Options(
           headers: {'Authorization': basicAuth, 'Accept': 'application/json'},
@@ -510,7 +510,7 @@ class ProductService extends BaseService {
 
       final dio = Dio();
       final response = await dio.get(
-        'https://ecoplat.tn/wp-json/wc/v3/products',
+        '${AppConstants.baseUrl}${AppConstants.products}',
         queryParameters: {'featured': true, 'per_page': perPage, 'page': page},
         options: Options(
           headers: {'Authorization': basicAuth, 'Accept': 'application/json'},

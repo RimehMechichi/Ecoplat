@@ -17,15 +17,14 @@ class PaymentMethodsScreen extends StatelessWidget {
         children: const [
           _PaymentMethodInfoCard(
             icon: Icons.payments_outlined,
-            title: 'Paiement a la livraison',
-            subtitle: 'Le client paie a la reception de la commande.',
+            title: AppStrings.cashOnDelivery,
+            subtitle: AppStrings.cashOnDeliveryDescription,
           ),
           SizedBox(height: AppDimensions.paddingM),
           _PaymentMethodInfoCard(
             icon: Icons.credit_card_outlined,
-            title: 'Paiement en ligne Konnect',
-            subtitle:
-                'Le paiement par carte est effectue sur la page securisee Konnect pendant la commande.',
+            title: AppStrings.onlinePaymentKonnect,
+            subtitle: AppStrings.onlinePaymentDescription,
           ),
         ],
       ),
@@ -50,7 +49,7 @@ class _PaymentMethodInfoCard extends StatelessWidget {
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppDimensions.radiusL),
-        side: BorderSide(color: AppColors.border),
+        side: const BorderSide(color: AppColors.border),
       ),
       child: ListTile(
         leading: Icon(

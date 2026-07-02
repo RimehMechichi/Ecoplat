@@ -59,18 +59,18 @@ class _AddProductScreenState extends ConsumerState<AddProductScreen> {
       final categories = await ref
           .read(categoryServiceProvider)
           .getCategories();
+      if (!mounted) return;
       setState(() {
         _categories = categories;
         _isLoadingCategories = false;
       });
     } catch (e) {
       logger.e("Error loading categories: $e");
+      if (!mounted) return;
       setState(() {
         _isLoadingCategories = false;
       });
-      if (mounted) {
-        SnackbarService.showError(context, AppStrings.errorLoadingCategories);
-      }
+      SnackbarService.showError(context, AppStrings.errorLoadingCategories);
     }
   }
 

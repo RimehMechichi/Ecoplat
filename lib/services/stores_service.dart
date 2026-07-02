@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import '../core/core.dart';
+import '../core/constants/app_constants.dart';
 import 'base_service.dart';
 import '../features/customer_features/stores/models/store.dart';
 import '../features/store_features/orders/models/response_geo.dart';
@@ -14,7 +15,7 @@ class StoreService extends BaseService {
   Future<List<Store>> getStores({int perPage = 20, int page = 1}) async {
     try {
       final response = await get(
-        '/stores',
+        AppConstants.storeBase,
         queryParameters: {'per_page': perPage, 'page': page},
       );
       if (response.statusCode == 200) {
@@ -39,7 +40,7 @@ class StoreService extends BaseService {
 
   Future<Store> getStoreById(int storeId) async {
     try {
-      final response = await get('/stores/$storeId');
+      final response = await get('${AppConstants.storeById}/$storeId');
       logger.d("load Store response by id:: ${response.data}");
       if (response.statusCode == 200) {
         return Store.fromJson(response.data);
@@ -84,7 +85,7 @@ class StoreService extends BaseService {
       logger.d("➡️ Updating store $storeId with data: $body");
 
       final response = await post(
-        'https://ecoplat.tn/wp-json/dokan/v1/stores/$storeId',
+        '${AppConstants.baseUrl}${AppConstants.storeUpdate}/$storeId',
         data: body,
         token: token,
       );
@@ -118,7 +119,7 @@ class StoreService extends BaseService {
   }) async {
     try {
       final response = await get(
-        '/stores',
+        AppConstants.storeBase,
         queryParameters: {'category': categoryId, 'per_page': perPage},
       );
       if (response.statusCode == 200) {
@@ -183,9 +184,6 @@ class StoreService extends BaseService {
   }
 
   // ── Upload image to WordPress media library ────────────────────────────────
-  // Named `uploadMedia` to avoid clashing with BaseService.uploadFile.
-
-  /// Uploads [file] to `/wp/v2/media` and returns the new media item's ID.
   Future<int> uploadMedia({
     required File file,
     required String authToken,
@@ -209,16 +207,14 @@ class StoreService extends BaseService {
         'file': await MultipartFile.fromFile(
           file.path,
           filename: fileName,
-          // Dio infers content-type from the file; pass it explicitly to be safe.
           contentType: DioMediaType('image', mimeSubtype),
         ),
         'alt_text': altText,
         'caption': caption,
       });
 
-      // Use the inherited `post` helper so the BaseService interceptors fire.
       final response = await post(
-        'https://ecoplat.tn/wp-json/wp/v2/media',
+        '${AppConstants.baseUrl}/wp/v2/media',
         data: formData,
         token: authToken,
         options: Options(
@@ -245,7 +241,7 @@ class StoreService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: 'Failed to upload image: $e',
+        message: '${AppStrings.imageUploadError}: $e',
         statusCode: 500,
       );
     }

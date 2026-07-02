@@ -20,11 +20,10 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
   bool _isGeocoding = false;
   String _statusMessage = '';
   Position? _currentPosition;
-  LatLng? _selectedLocation;       // 🆕 الموقع المختار من الـ map
-  String? _selectedAddress;        // 🆕 العنوان من reverse geocoding
+  LatLng? _selectedLocation;
+  String? _selectedAddress;
   final MapController _mapController = MapController();
 
-  // 🆕 Reverse geocoding
   Future<void> _getAddressFromLatLng(LatLng point) async {
     setState(() => _isGeocoding = true);
     try {
@@ -62,7 +61,6 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
       body: SafeArea(
         child: Column(
           children: [
-
             // ── MAP ──
             if (_selectedLocation != null)
               Expanded(
@@ -74,7 +72,6 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                       options: MapOptions(
                         initialCenter: _selectedLocation!,
                         initialZoom: 15.0,
-                        // 🆕 user taps on map → move marker
                         onTap: (tapPosition, point) async {
                           setState(() => _selectedLocation = point);
                           await _getAddressFromLatLng(point);
@@ -93,7 +90,6 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                               width: 50,
                               height: 60,
                               child: GestureDetector(
-                                // 🆕 drag marker
                                 child: Column(
                                   children: [
                                     Container(
@@ -130,7 +126,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                       ],
                     ),
 
-                    // 🆕 hint tap to move
+                    // Hint tap to move
                     Positioned(
                       top: 12,
                       left: 0,
@@ -138,8 +134,8 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                       child: Center(
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 7,
+                            horizontal: AppDimensions.paddingL,
+                            vertical: AppDimensions.paddingS,
                           ),
                           decoration: BoxDecoration(
                             color: Colors.white,
@@ -158,7 +154,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                                   size: 16, color: AppColors.primary),
                               const SizedBox(width: 6),
                               Text(
-                                'Appuyez pour ajuster votre position',
+                                AppStrings.tapToAdjustPosition,
                                 style: AppTextStyles.bodySmall.copyWith(
                                   color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w500,
@@ -170,7 +166,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                       ),
                     ),
 
-                    // 🆕 recenter button
+                    // Recenter button
                     Positioned(
                       bottom: 12,
                       right: 12,
@@ -204,7 +200,6 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-
                     if (_selectedLocation == null) ...[
                       Icon(
                         Icons.location_on,
@@ -226,8 +221,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                         textAlign: TextAlign.center,
                       ),
                     ] else ...[
-
-                      // 🆕 Address card
+                      // Address card
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(AppDimensions.paddingM),
@@ -257,13 +251,13 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          'Récupération de l\'adresse...',
+                                          AppStrings.gettingAddress,
                                           style: AppTextStyles.bodySmall,
                                         ),
                                       ],
                                     )
                                   : Text(
-                                      _selectedAddress ?? 'Adresse inconnue',
+                                      _selectedAddress ?? AppStrings.unknownAddress,
                                       style: AppTextStyles.bodyMedium.copyWith(
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -275,7 +269,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                       const SizedBox(height: AppDimensions.paddingM),
 
                       Text(
-                        'Vous pouvez appuyer sur la carte pour ajuster votre position.',
+                        AppStrings.tapMapToAdjust,
                         style: AppTextStyles.bodySmall.copyWith(
                           color: AppColors.textSecondary,
                         ),
@@ -302,7 +296,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                       const LoadingWidget()
                     else if (_selectedLocation != null)
                       CustomButton(
-                        text: 'Confirmer ma position',
+                        text: AppStrings.confirmMyPosition,
                         onPressed: _confirmLocation,
                         icon: Icons.check_circle_outline,
                       )
@@ -339,7 +333,6 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
     );
   }
 
-  // 🆕 save selected location and go
   Future<void> _confirmLocation() async {
     if (_selectedLocation == null) return;
     await AuthLocalStorage.saveLocationUser(
@@ -442,7 +435,6 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
         _statusMessage = '';
       });
 
-      // 🆕 get address directly
       await _getAddressFromLatLng(point);
 
     } catch (e) {

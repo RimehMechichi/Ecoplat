@@ -1,7 +1,6 @@
 // lib/core/core.dart
 // Export all core functionality
 
-
 // Constants
 export 'constants/app_constants.dart';
 export 'constants/app_dimensions.dart';
@@ -13,7 +12,6 @@ export 'theme/app_colors.dart';
 export 'theme/app_theme.dart';
 export 'theme/theme_notifier.dart';
 export 'theme/app_text_styles.dart';
-
 
 // Errors
 export 'errors/failure.dart';
@@ -27,6 +25,7 @@ export 'network/error_handler.dart';
 export 'services/snackbar_service.dart';
 export 'services/dialog_service.dart';
 export 'services/connectivity_service.dart';
+export 'services/localization_service.dart';
 
 // Utils
 export 'utils/logger.dart';
@@ -47,11 +46,10 @@ export 'extensions/payment_method_extensions.dart';
 export 'widgets/bottom_sheet_widget.dart';
 export 'widgets/empty_state_widget.dart';
 export 'widgets/error_state_widget.dart';
-export 'widgets/index.dart';    
+export 'widgets/index.dart';
 export 'widgets/shimmer_loading.dart';
 export 'widgets/custom_text_field.dart';
 export 'widgets/loading_widget.dart';
-
 
 // Providers
 export 'providers/providers.dart';

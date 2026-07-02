@@ -45,18 +45,14 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
         widget.initialLongitude!,
       );
       
-      // Extract address from result
       if (result is Map<String, String>) {
-        _selectedAddress = result['address'] ?? result['display_name'] ?? 
+        _selectedAddress = result['street'] ?? result['address'] ?? 
             '${widget.initialLatitude!.toStringAsFixed(6)}, ${widget.initialLongitude!.toStringAsFixed(6)}';
-      } else if (result is String) {
-        _selectedAddress = result;
       }
       
       setState(() {});
       _mapController.move(_selectedLocation!, 15.0);
     } else {
-      // Get current location
       final location = await _locationService.getCurrentLocation();
       if (location != null) {
         _selectedLocation = LatLng(location.latitude, location.longitude);
@@ -65,12 +61,9 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
           location.longitude,
         );
         
-        // Extract address from result
         if (result is Map<String, String>) {
-          _selectedAddress = result['address'] ?? result['display_name'] ?? 
+          _selectedAddress = result['street'] ?? result['address'] ?? 
               '${location.latitude.toStringAsFixed(6)}, ${location.longitude.toStringAsFixed(6)}';
-        } else if (result is String) {
-          _selectedAddress = result;
         }
         
         setState(() {});
@@ -128,12 +121,9 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
       
       if (mounted) {
         setState(() {
-          // Extract address from result
           if (result is Map<String, String>) {
-            _selectedAddress = result['address'] ?? result['display_name'] ?? 
+            _selectedAddress = result['street'] ?? result['address'] ?? 
                 '${latLng.latitude.toStringAsFixed(6)}, ${latLng.longitude.toStringAsFixed(6)}';
-          } else if (result is String) {
-            _selectedAddress = result;
           }
           _isLoading = false;
         });
@@ -161,7 +151,7 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Please select a valid address.'),
+          content: Text(AppStrings.selectValidAddress),
           backgroundColor: AppColors.error,
         ),
       );
@@ -179,12 +169,15 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select Address'),
+        title: Text(
+          AppStrings.selectAddress,
+          style: AppTextStyles.headline6,
+        ),
         centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.check),
-            onPressed: _selectedLocation != null ? _confirmAddress : () {},
+            onPressed: _selectedLocation != null ? _confirmAddress : null,
           ),
         ],
       ),
@@ -202,15 +195,15 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
                       hintText: AppStrings.searchAddress,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-                        borderSide: BorderSide(color: AppColors.border),
+                        borderSide: const BorderSide(color: AppColors.border),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-                        borderSide: BorderSide(color: AppColors.border),
+                        borderSide: const BorderSide(color: AppColors.border),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppDimensions.radiusM),
-                        borderSide: BorderSide(color: AppColors.primary, width: 2),
+                        borderSide: const BorderSide(color: AppColors.primary, width: 2),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: AppDimensions.paddingM,
@@ -302,8 +295,8 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
                   right: 12,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
+                      horizontal: AppDimensions.paddingL,
+                      vertical: AppDimensions.paddingS,
                     ),
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -318,7 +311,7 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
                     child: Text(
                       AppStrings.tapOnMap,
                       style: AppTextStyles.bodySmall.copyWith(
-                        color: Colors.black54,
+                        color: AppColors.textSecondary,
                       ),
                     ),
                   ),
@@ -326,9 +319,9 @@ class _AddressPickerScreenState extends State<AddressPickerScreen> {
                 
                 // Confirm button (floating)
                 Positioned(
-                  bottom: 16,
-                  left: 16,
-                  right: 16,
+                  bottom: AppDimensions.paddingL,
+                  left: AppDimensions.paddingL,
+                  right: AppDimensions.paddingL,
                   child: CustomButton(
                     text: AppStrings.confirmAddress,
                     onPressed: _selectedLocation != null ? _confirmAddress : () {},

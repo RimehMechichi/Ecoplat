@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import '../core/core.dart';
+import '../core/constants/app_constants.dart';
 import '../features/auth/models/user.dart';
 import 'base_service.dart';
 
@@ -9,10 +10,12 @@ class UserService extends BaseService {
   // ── Get user (WP REST API) ────────────────────────────────────────────────
   Future<User> getUser(int id, String token) async {
     try {
-      final response = await get('/wp/v2/users/me?context=edit', token: token);
+      final response = await get(
+        '${AppConstants.baseUrl}${AppConstants.userProfile}?context=edit',
+        token: token,
+      );
       if (response.statusCode == 200) {
         final data = response.data as Map<String, dynamic>;
-        // ✅ Also fetch billing phone from WooCommerce
         final phone = await _getBillingPhone(id, token);
         return User.fromJson({...data, 'phone': phone});
       } else {
@@ -26,7 +29,7 @@ class UserService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: 'Erreur lors du chargement de l\'utilisateur',
+        message: AppStrings.errorLoadingUser,
         statusCode: 500,
       );
     }
@@ -35,7 +38,10 @@ class UserService extends BaseService {
   // ── Fetch billing phone from WooCommerce ──────────────────────────────────
   Future<String> _getBillingPhone(int userId, String token) async {
     try {
-      final response = await get('/wc/v3/customers/$userId', token: token);
+      final response = await get(
+        '${AppConstants.baseUrl}/wc/v3/customers/$userId',
+        token: token,
+      );
       if (response.statusCode == 200) {
         final data = response.data as Map<String, dynamic>;
         return data['billing']?['phone'] ?? '';
@@ -53,7 +59,11 @@ class UserService extends BaseService {
     String token,
   ) async {
     try {
-      final response = await post('/wp/v2/users/me', data: data, token: token);
+      final response = await post(
+        '${AppConstants.baseUrl}${AppConstants.userUpdate}',
+        data: data,
+        token: token,
+      );
       if (response.statusCode == 200) {
         return User.fromJson(response.data as Map<String, dynamic>);
       } else {
@@ -67,7 +77,7 @@ class UserService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: 'Erreur lors de la mise à jour de l\'utilisateur',
+        message: AppStrings.errorUpdatingUser,
         statusCode: 500,
       );
     }
@@ -76,7 +86,6 @@ class UserService extends BaseService {
   // ── Update phone via WooCommerce billing ──────────────────────────────────
   Future<User> updatePhone(int id, String phone, String token) async {
     try {
-      // ✅ Use WooCommerce customers endpoint — this is where phone lives
       final response = await put(
         '/wc/v3/customers/$id',
         data: {
@@ -86,9 +95,8 @@ class UserService extends BaseService {
       );
 
       if (response.statusCode == 200) {
-        // Fetch fresh WP user data and merge the phone in
         final wpResponse = await get(
-          '/wp/v2/users/me?context=edit',
+          '${AppConstants.baseUrl}${AppConstants.userProfile}?context=edit',
           token: token,
         );
         if (wpResponse.statusCode == 200) {
@@ -106,7 +114,7 @@ class UserService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: 'Erreur lors de la mise à jour du téléphone',
+        message: AppStrings.errorUpdatingPhone,
         statusCode: 500,
       );
     }
@@ -120,7 +128,7 @@ class UserService extends BaseService {
   ) async {
     try {
       final response = await post(
-        '/wp/v2/users/me',
+        '${AppConstants.baseUrl}${AppConstants.userUpdate}',
         data: {'password': newPassword},
         token: token,
       );
@@ -135,7 +143,7 @@ class UserService extends BaseService {
       throw ErrorHandler.handleDioError(e);
     } catch (e) {
       throw ServerException(
-        message: 'Erreur lors du changement de mot de passe',
+        message: AppStrings.errorChangingPassword,
         statusCode: 500,
       );
     }

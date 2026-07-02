@@ -17,7 +17,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final state = ref.watch(notificationsProvider);
     final authState = ref.watch(signInControllerProvider);
 
-  final isVendor = authState.authResponse?.hasStore ?? false;
+    final isVendor = authState.authResponse?.hasStore ?? false;
     final userType = isVendor ? 'vendor' : 'customer';
 
     final notifier = ref.read(notificationsProvider.notifier);
@@ -31,7 +31,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          isVendor ? 'Notifications vendeur' : 'Notifications',
+          isVendor ? AppStrings.vendorNotifications : AppStrings.notifications,
           style: AppTextStyles.headline5,
         ),
         centerTitle: true,
@@ -41,18 +41,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               IconButton(
                 icon: const Icon(Icons.done_all),
                 onPressed: () => _markAllAsRead(),
-                tooltip: 'Tout marquer comme lu',
+                tooltip: AppStrings.markAllAsRead,
               ),
             IconButton(
               icon: const Icon(Icons.delete_outline),
               onPressed: () => _clearAll(),
-              tooltip: 'Supprimer toutes',
+              tooltip: AppStrings.deleteAllNotifications,
             ),
           ],
         ],
       ),
       body: isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+              ),
+            )
           : notifications.isEmpty
               ? _buildEmptyState(userType)
               : Column(
@@ -60,16 +64,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                     const NotificationFilter(),
                     Expanded(
                       child: ListView.builder(
-                        padding:
-                            const EdgeInsets.all(AppDimensions.paddingM),
+                        padding: const EdgeInsets.all(AppDimensions.paddingM),
                         itemCount: notifications.length,
                         itemBuilder: (context, index) {
                           return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
+                            padding: const EdgeInsets.only(
+                                bottom: AppDimensions.paddingS),
                             child: NotificationCard(
                               notification: notifications[index],
-                              onTap: () =>
-                                  _handleTap(notifications[index]),
+                              onTap: () => _handleTap(notifications[index]),
                             ),
                           );
                         },
@@ -82,8 +85,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   Widget _buildEmptyState(String userType) {
     final message = userType == 'vendor'
-        ? 'Vous n\'avez aucune notification de commande'
-        : 'Vous n\'avez aucune notification pour le moment';
+        ? AppStrings.noVendorNotifications
+        : AppStrings.noNotifications;
 
     return Center(
       child: Padding(
@@ -98,7 +101,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             ),
             const SizedBox(height: AppDimensions.paddingL),
             Text(
-              'Aucune notification',
+              AppStrings.noNotificationsTitle,
               style: AppTextStyles.headline6,
               textAlign: TextAlign.center,
             ),
@@ -117,16 +120,33 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   void _markAllAsRead() async {
-    await ref.read(notificationsProvider.notifier).markAllAsRead();
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Toutes les notifications ont ete marquees comme lues'),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    try {
+      await ref.read(notificationsProvider.notifier).markAllAsRead();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppStrings.allNotificationsMarkedAsRead),
+            backgroundColor: AppColors.success,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusS),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${AppStrings.error}: $e'),
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppDimensions.radiusS),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -134,13 +154,28 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Supprimer toutes les notifications'),
-        content: const Text(
-            'Etes-vous sur de vouloir supprimer toutes vos notifications ?'),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppDimensions.radiusL),
+        ),
+        title: Text(
+          AppStrings.deleteAllNotifications,
+          style: AppTextStyles.headline6.copyWith(
+            color: AppColors.error,
+          ),
+        ),
+        content: Text(
+          AppStrings.deleteAllNotificationsConfirm,
+          style: AppTextStyles.bodyMedium,
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Annuler'),
+            child: Text(
+              AppStrings.cancel,
+              style: AppTextStyles.bodyMedium.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           ),
           ElevatedButton(
             onPressed: () {
@@ -149,19 +184,29 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   .clearAllNotifications();
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content:
-                      Text('Toutes les notifications ont ete supprimees'),
-                  backgroundColor: Colors.green,
+                SnackBar(
+                  content: Text(AppStrings.allNotificationsDeleted),
+                  backgroundColor: AppColors.success,
                   behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusS),
+                  ),
                 ),
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
+              backgroundColor: AppColors.error,
               foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppDimensions.radiusS),
+              ),
             ),
-            child: const Text('Supprimer tout'),
+            child: Text(
+              AppStrings.deleteAll,
+              style: AppTextStyles.buttonMedium.copyWith(
+                color: Colors.white,
+              ),
+            ),
           ),
         ],
       ),
@@ -169,10 +214,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   void _handleTap(NotificationModel notification) {
+    // Mark as read when tapped
+    ref.read(notificationsProvider.notifier).markAsRead(notification.id);
+
     switch (notification.type) {
       case NotificationType.newProduct:
         final productId = notification.data?['productId'];
         if (productId != null) {
+          // Navigate to product details
           // Navigator.pushNamed(context, '/product-details', arguments: productId);
         }
         break;
@@ -182,16 +231,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       case NotificationType.orderCompleted:
         final orderId = notification.data?['orderId'];
         if (orderId != null) {
+          // Navigate to order details
           // Navigator.pushNamed(context, '/order-details', arguments: orderId);
         }
         break;
       case NotificationType.paymentReceived:
         final orderId = notification.data?['orderId'];
         if (orderId != null) {
+          // Navigate to order details
           // Navigator.pushNamed(context, '/order-details', arguments: orderId);
         }
         break;
       case NotificationType.promotion:
+        // Navigate to promotions
         // Navigator.pushNamed(context, '/promotions');
         break;
       default:

@@ -7,6 +7,7 @@ import '../../../paiement/views/payment_methods_screen.dart';
 import '../../../auth/controller/sign_in_controller.dart';
 import '../../../Welcome_main/main_screen_user.dart';
 import '../../../customer_features/orders/state/order_state.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   final bool showCustomerOrderStats;
@@ -28,7 +29,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _loadUserData() async {
-    // Already loaded — skip
     final alreadyLoaded = ref.read(userProfileControllerProvider).user != null;
     if (alreadyLoaded) return;
 
@@ -66,6 +66,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final signInController = ref.read(signInControllerProvider.notifier);
     final userState = ref.watch(userProfileControllerProvider);
     final user = userState.user;
+    final l10n = AppLocalizations.of(context);
 
     final hasStore = authState.authResponse?.hasStore ?? false;
     final shouldShowCustomerOrderStats =
@@ -73,6 +74,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final ordersState = shouldShowCustomerOrderStats
         ? ref.watch(ordersControllerProvider)
         : null;
+
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
@@ -85,11 +87,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            IconButton(
-              icon: const Icon(Icons.notifications_outlined),
-              onPressed: () {
-                AppRoutes.navigateTo(context, AppRoutes.notifications);
-              },
+            Row(
+              children: [
+                // Language selector button
+                IconButton(
+                  icon: const Icon(Icons.language_outlined),
+                  onPressed: () => _showLanguageSelector(context),
+                  tooltip: l10n?.language ?? AppStrings.language,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.notifications_outlined),
+                  onPressed: () {
+                    AppRoutes.navigateTo(context, AppRoutes.notifications);
+                  },
+                ),
+              ],
             ),
           ],
         ),
@@ -98,7 +110,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         foregroundColor: Colors.black,
       ),
       body: userState.isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+              ),
+            )
           : userState.error != null && user == null
           ? _buildErrorState(userState.error!)
           : SingleChildScrollView(
@@ -106,11 +122,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 children: [
                   // Profile Header Card
                   Container(
-                    margin: const EdgeInsets.all(16),
-                    padding: const EdgeInsets.all(20),
+                    margin: const EdgeInsets.all(AppDimensions.paddingL),
+                    padding: const EdgeInsets.all(AppDimensions.paddingL),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F5),
-                      borderRadius: BorderRadius.circular(16),
+                      color: AppColors.surface,
+                      borderRadius: BorderRadius.circular(
+                        AppDimensions.radiusL,
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -128,7 +146,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: AppDimensions.paddingL),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -144,18 +162,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: AppDimensions.paddingS),
                                   Container(
                                     padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
+                                      horizontal: AppDimensions.paddingS,
+                                      vertical: AppDimensions.paddingXS,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFE8F5E9),
-                                      borderRadius: BorderRadius.circular(12),
+                                      color: AppColors.success.withValues(
+                                        alpha: 0.15,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        AppDimensions.radiusM,
+                                      ),
                                     ),
                                     child: Text(
-                                      'Eco member',
+                                      AppStrings.ecoMember,
                                       style: AppTextStyles.labelSmall.copyWith(
                                         color: AppColors.success,
                                         fontSize: 10,
@@ -165,7 +187,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 4),
+                              const SizedBox(height: AppDimensions.paddingXS),
                               Text(
                                 user?.email ?? AppStrings.noEmail,
                                 style: AppTextStyles.bodySmall.copyWith(
@@ -182,41 +204,47 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   if (shouldShowCustomerOrderStats) ...[
                     // Stats Row
                     Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 16),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      margin: const EdgeInsets.symmetric(
+                        horizontal: AppDimensions.paddingL,
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppDimensions.paddingL,
+                      ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF5F5F5),
-                        borderRadius: BorderRadius.circular(16),
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(
+                          AppDimensions.radiusL,
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
                           _buildStatItem(
                             _ordersCountText(ordersState),
-                            'Orders',
+                            AppStrings.orders,
                           ),
                         ],
                       ),
                     ),
                   ],
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppDimensions.paddingXL),
 
                   // MY ACTIVITY Section
-                  _buildSectionHeader('MY ACTIVITY'),
+                  _buildSectionHeader(AppStrings.myActivity),
                   _buildMenuItem(
                     icon: Icons.list_alt_outlined,
-                    title: 'My orders',
+                    title: AppStrings.myOrders,
                     onTap: () => ref.read(navIndexProvider.notifier).state = 3,
                   ),
                   _buildMenuItem(
                     icon: Icons.shopping_cart_outlined,
-                    title: 'My cart',
+                    title: AppStrings.myCart,
                     onTap: () => ref.read(navIndexProvider.notifier).state = 2,
                   ),
                   _buildMenuItem(
                     icon: Icons.payment_outlined,
-                    title: 'Payment methods',
+                    title: AppStrings.paymentMethods,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -227,13 +255,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     },
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppDimensions.paddingL),
 
                   // ACCOUNT Section
-                  _buildSectionHeader('ACCOUNT'),
+                  _buildSectionHeader(AppStrings.account),
                   _buildMenuItem(
                     icon: Icons.settings_outlined,
-                    title: 'Account settings',
+                    title: AppStrings.accountSettings,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -245,11 +273,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   _buildMenuItem(
                     icon: Icons.phone_outlined,
-                    title: 'Contact us',
+                    title: AppStrings.contactUs,
                     onTap: () {
                       showDialog<void>(
                         context: context,
                         builder: (ctx) => AlertDialog(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(
+                              AppDimensions.radiusL,
+                            ),
+                          ),
                           title: Text(
                             AppStrings.contactUs,
                             style: AppTextStyles.headline6,
@@ -257,11 +290,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           content: Text(
                             AppStrings.contactUsMessage,
                             style: AppTextStyles.bodyMedium,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(
-                              AppDimensions.radiusL,
-                            ),
                           ),
                           actions: [
                             TextButton(
@@ -280,7 +308,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   _buildMenuItem(
                     icon: Icons.privacy_tip_outlined,
-                    title: 'Privacy policy',
+                    title: AppStrings.privacyPolicy,
                     onTap: () {
                       Navigator.push(
                         context,
@@ -290,22 +318,192 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       );
                     },
                   ),
+                  // Language selector as a menu item
+                  _buildMenuItem(
+                    icon: Icons.language_outlined,
+                    title: l10n?.language ?? AppStrings.language,
+                    onTap: () => _showLanguageSelector(context),
+                  ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppDimensions.paddingL),
 
                   // Logout
                   _buildMenuItem(
                     icon: Icons.logout_outlined,
-                    title: 'Log out',
-                    iconColor: Colors.red,
-                    textColor: Colors.red,
+                    title: AppStrings.logout,
+                    iconColor: AppColors.error,
+                    textColor: AppColors.error,
                     onTap: () => _handleLogout(signInController, hasStore),
                   ),
 
-                  const SizedBox(height: 32),
+                  const SizedBox(height: AppDimensions.paddingXXL),
                 ],
               ),
             ),
+    );
+  }
+
+  // ── Language Selector ─────────────────────────────────────────────────────
+
+  void _showLanguageSelector(BuildContext context) {
+    final selectedLocale = ref.read(localeControllerProvider);
+    final l10n = AppLocalizations.of(context);
+
+    showModalBottomSheet(
+      context: context,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppDimensions.radiusL),
+        ),
+      ),
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: AppDimensions.paddingL),
+              // Title
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppDimensions.paddingL,
+                ),
+                child: Text(
+                  l10n?.language ?? AppStrings.language,
+                  style: AppTextStyles.headline6.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppDimensions.paddingM),
+              // Language options
+              _buildLanguageOption(
+                context,
+                locale: const Locale('fr'),
+                flag: 'FR',
+                name: LocalizationService.languageName(const Locale('fr')),
+                subtitle: 'French',
+                isSelected: selectedLocale.languageCode == 'fr',
+              ),
+              _buildLanguageOption(
+                context,
+                locale: const Locale('en'),
+                flag: 'EN',
+                name: 'English',
+                subtitle: 'Anglais',
+                isSelected: selectedLocale.languageCode == 'en',
+              ),
+              _buildLanguageOption(
+                context,
+                locale: const Locale('ar'),
+                flag: 'AR',
+                name: LocalizationService.languageName(const Locale('ar')),
+                subtitle: 'Arabic',
+                isSelected: selectedLocale.languageCode == 'ar',
+              ),
+              const SizedBox(height: AppDimensions.paddingM),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLanguageOption(
+    BuildContext context, {
+    required Locale locale,
+    required String flag,
+    required String name,
+    required String subtitle,
+    required bool isSelected,
+  }) {
+    return InkWell(
+      onTap: () async {
+        Navigator.pop(context);
+        await _changeLanguage(locale);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.paddingL,
+          vertical: AppDimensions.paddingM,
+        ),
+        margin: const EdgeInsets.symmetric(
+          horizontal: AppDimensions.paddingL,
+          vertical: AppDimensions.paddingXS,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.primary.withValues(alpha: 0.1)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppDimensions.radiusL),
+          border: Border.all(
+            color: isSelected ? AppColors.primary : Colors.transparent,
+            width: 2,
+          ),
+        ),
+        child: Row(
+          children: [
+            Text(flag, style: const TextStyle(fontSize: 28)),
+            const SizedBox(width: AppDimensions.paddingL),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: AppTextStyles.bodyMedium.copyWith(
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: AppTextStyles.bodySmall.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (isSelected)
+              Icon(
+                Icons.check_circle,
+                color: AppColors.primary,
+                size: AppDimensions.iconL,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _changeLanguage(Locale locale) async {
+    await ref.read(localeControllerProvider.notifier).setLocale(locale);
+
+    if (!mounted) return;
+
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${l10n?.language ?? AppStrings.language}: ${LocalizationService.languageName(locale)}',
+        ),
+        backgroundColor: AppColors.success,
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 
@@ -314,20 +512,36 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.error_outline, size: 48, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(error, style: AppTextStyles.bodyMedium),
-          const SizedBox(height: 16),
+          Icon(
+            Icons.error_outline,
+            size: AppDimensions.iconXL,
+            color: AppColors.error,
+          ),
+          const SizedBox(height: AppDimensions.paddingL),
+          Text(
+            error,
+            style: AppTextStyles.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppDimensions.paddingL),
           ElevatedButton(
             onPressed: _loadUserData,
-            child: const Text('Réessayer'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppDimensions.radiusL),
+              ),
+            ),
+            child: Text(
+              AppStrings.retry,
+              style: AppTextStyles.buttonMedium.copyWith(color: Colors.white),
+            ),
           ),
         ],
       ),
     );
   }
 
-  // ✅ ADD THIS METHOD HERE
   String _ordersCountText(OrdersState? ordersState) {
     if (ordersState == null) return '0';
     if (ordersState.loading) return '...';
@@ -353,10 +567,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           value,
           style: AppTextStyles.headline5.copyWith(
             fontWeight: FontWeight.bold,
-            color: Colors.black,
+            color: AppColors.textPrimary,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: AppDimensions.paddingXS),
         Text(
           label,
           style: AppTextStyles.bodySmall.copyWith(
@@ -370,7 +584,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Widget _buildSectionHeader(String title) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.paddingL,
+        vertical: AppDimensions.paddingS,
+      ),
       child: Align(
         alignment: Alignment.centerLeft,
         child: Text(
@@ -389,11 +606,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     required IconData icon,
     required String title,
     required VoidCallback? onTap,
-    Color iconColor = Colors.black87,
-    Color textColor = Colors.black87,
+    Color iconColor = AppColors.textPrimary,
+    Color textColor = AppColors.textPrimary,
   }) {
     return ListTile(
-      leading: Icon(icon, color: iconColor, size: 24),
+      leading: Icon(icon, color: iconColor, size: AppDimensions.iconL),
       title: Text(
         title,
         style: AppTextStyles.bodyMedium.copyWith(
@@ -401,9 +618,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           fontWeight: FontWeight.w500,
         ),
       ),
-      trailing: const Icon(Icons.chevron_right, color: Colors.grey, size: 20),
+      trailing: Icon(
+        Icons.chevron_right,
+        color: AppColors.textSecondary,
+        size: AppDimensions.iconM,
+      ),
       onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppDimensions.paddingL,
+      ),
       visualDensity: const VisualDensity(vertical: -2),
     );
   }

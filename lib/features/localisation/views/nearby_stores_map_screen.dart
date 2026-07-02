@@ -7,10 +7,7 @@ import '../../../core/core.dart';
 import '../../../services/location_service.dart';
 import '../../../core/constants/auth_local_storage.dart';
 import '../../../services/routing_service.dart';
-import '../../../core/errors/app_exceptions.dart';
-import '../../../core/errors/failure.dart';
 import '../../customer_features/stores/models/store.dart';
-import '../models/travel_info.dart';
 import '../models/store_pin.dart';
 import '../components/store_card.dart';
 import '../components/small_badge.dart';
@@ -99,7 +96,6 @@ class _NearbyStoresMapScreenState
     }
 
     for (final store in stores) {
-      // Check if store already has coordinates
       if (store.hasLocation) {
         pins.add(StorePin(store, LatLng(store.latitude!, store.longitude!)));
         resolved++;
@@ -107,7 +103,6 @@ class _NearbyStoresMapScreenState
         continue;
       }
 
-      // Try to geocode from address
       final addressText = store.address.fullAddress;
       if (addressText.isEmpty) {
         noAddress++;
@@ -118,7 +113,7 @@ class _NearbyStoresMapScreenState
       if (mounted) {
         setState(() {
           _statusMessage = 
-              'Localisation des magasins… (${pins.length}/${stores.length})';
+              '${AppStrings.locatingStores} (${pins.length}/${stores.length})';
         });
       }
 
@@ -134,7 +129,6 @@ class _NearbyStoresMapScreenState
           failedGeocoding++;
           logger.w('❌ Failed to geocode: ${store.storeName}');
           
-          // Try alternative: use a default location for testing
           if (_userLocation != null) {
             final offsetLat = (failedGeocoding * 0.001) + 0.001;
             final offsetLng = (failedGeocoding * 0.001) + 0.001;
@@ -162,7 +156,6 @@ class _NearbyStoresMapScreenState
         }
       }
 
-      // Add delay to avoid rate limiting
       await Future.delayed(const Duration(milliseconds: 300));
     }
 
@@ -191,7 +184,6 @@ class _NearbyStoresMapScreenState
 
     _mapController.move(pin.point, AppConstants.defaultMapZoom + 1);
 
-    // Fetch travel info only once per pin
     if (pin.travelInfo == null && _userLocation != null) {
       try {
         final info = await RoutingService.getTravelInfo(
@@ -208,7 +200,7 @@ class _NearbyStoresMapScreenState
         logger.e('Error fetching travel info: $e');
         if (mounted) {
           setState(() => _fetchingTravel = false);
-          _showErrorSnackBar('Impossible de calculer le trajet');
+          _showErrorSnackBar(AppStrings.errorCalculatingRoute);
         }
       }
     } else {

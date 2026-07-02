@@ -7,6 +7,7 @@ import 'package:ecoplat/services/payment_service.dart';
 import 'package:ecoplat/services/products_service.dart';
 import 'package:ecoplat/services/stores_service.dart';
 import 'package:ecoplat/services/categories_service.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -39,6 +40,7 @@ import '../../features/notifications/models/notification_model.dart';
 import '../../features/notifications/states/notifications_state.dart';
 import '../../services/notification_service.dart';
 import '../notifications_notifier.dart';
+import '../services/localization_service.dart';
 
 var _defaultAPIUrlDokan = dotenv.env['API_URL_DOKAN'];
 var _defaultAPIUrlWP = dotenv.env['API_URL_WP'];
@@ -70,6 +72,27 @@ final paymentServiceProvider = Provider<PaymentService>((ref) {
 final categoryServiceProvider = Provider<CategoryService>(
   (ref) => CategoryService(),
 );
+
+class LocaleController extends StateNotifier<Locale> {
+  LocaleController() : super(LocalizationService.defaultLocale) {
+    _loadSavedLocale();
+  }
+
+  Future<void> _loadSavedLocale() async {
+    state = await LocalizationService.loadLocale();
+  }
+
+  Future<void> setLocale(Locale locale) async {
+    final normalizedLocale = LocalizationService.normalize(locale);
+    state = normalizedLocale;
+    await LocalizationService.saveLocale(normalizedLocale);
+  }
+}
+
+final localeControllerProvider =
+    StateNotifierProvider<LocaleController, Locale>(
+      (ref) => LocaleController(),
+    );
 
 // ═══════════════════════════════════════════════════════════════════
 // AUTH PROVIDERS

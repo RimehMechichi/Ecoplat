@@ -1,3 +1,4 @@
+// lib/services/auth_service.dart
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import '../core/core.dart';
@@ -33,9 +34,6 @@ class RegisterResponse {
 class AuthService extends BaseService {
   AuthService({required super.apiUrl});
 
-  final String googleUrl = 'https://ecoplat.tn/wp-json/v1/google-login';
-  final String appleUrl = 'https://ecoplat.tn/wp-json/v1/apple-login';
-
   // ── JWT payload decoder ────────────────────────────────────────────────────
   Map<String, dynamic>? _decodeJwtPayload(String payload) {
     try {
@@ -50,14 +48,13 @@ class AuthService extends BaseService {
     }
   }
 
-  // ── ✅ NEW: Get user profile with force refresh support ──────────────────
+  // ── Get user profile with force refresh support ──────────────────────────
   Future<User> getUserProfile(
     int userId,
     String token, {
     bool forceRefresh = false,
   }) async {
     try {
-      // Add cache-busting parameter if forceRefresh is true
       final queryParams = forceRefresh
           ? {
               '_': DateTime.now().millisecondsSinceEpoch.toString(),
@@ -66,7 +63,7 @@ class AuthService extends BaseService {
           : {'context': 'edit'};
 
       final response = await get(
-        '/wp/v2/users/me',
+        AppConstants.userProfile,
         token: token,
         queryParameters: queryParams,
       );
@@ -96,7 +93,7 @@ class AuthService extends BaseService {
   Future<Store> getStoreById(int storeId) async {
     try {
       final response = await get(
-        'https://ecoplat.tn/wp-json/dokan/v1/stores/$storeId',
+        '${AppConstants.storeById}/$storeId',
       );
       if (response.statusCode == 200) {
         return Store.fromJson(response.data as Map<String, dynamic>);
@@ -126,7 +123,7 @@ class AuthService extends BaseService {
   Future<AuthResponse> login(String email, String password) async {
     try {
       final response = await post(
-        '/jwt-auth/v1/token',
+        AppConstants.authLogin,
         data: {'username': email, 'password': password},
       );
 
@@ -135,7 +132,7 @@ class AuthService extends BaseService {
 
       if (response.statusCode != 200) {
         final data = response.data;
-        String message = 'Email ou mot de passe incorrect.';
+        String message = AppStrings.invalidCredentials;
         if (data is Map<String, dynamic>) {
           message = data['message'] ?? data['code'] ?? message;
         }
@@ -151,7 +148,7 @@ class AuthService extends BaseService {
 
       if (authResponse.token.isEmpty) {
         throw ServerException(
-          message: 'Email ou mot de passe incorrect.',
+          message: AppStrings.invalidCredentials,
           statusCode: 401,
         );
       }
@@ -159,7 +156,7 @@ class AuthService extends BaseService {
       // ── Enrich with /users/me ────────────────────────────────────────────
       try {
         final meResponse = await get(
-          '/wp/v2/users/me',
+          AppConstants.userProfile,
           token: authResponse.token,
         );
         logger.d('/users/me status: ${meResponse.statusCode}');
@@ -284,7 +281,7 @@ class AuthService extends BaseService {
     bool currentHasStore = false,
   }) async {
     try {
-      final meResponse = await get('/wp/v2/users/me', token: token);
+      final meResponse = await get(AppConstants.userProfile, token: token);
       if (meResponse.statusCode == 200) {
         final userData = meResponse.data as Map<String, dynamic>;
         int userId = 0;
@@ -329,7 +326,9 @@ class AuthService extends BaseService {
     try {
       final dio = Dio();
       final response = await dio.post(
-        provider == 'google' ? googleUrl : appleUrl,
+        provider == 'google' 
+            ? '${AppConstants.baseUrl}${AppConstants.authSocialLoginGoogle}'
+            : '${AppConstants.baseUrl}${AppConstants.authSocialLoginApple}',
         data: {'provider': provider, 'token': token},
       );
 
@@ -350,7 +349,7 @@ class AuthService extends BaseService {
         if (authResponse.userId == 0) {
           try {
             final meResponse = await get(
-              '/wp/v2/users/me',
+              AppConstants.userProfile,
               token: authResponse.token,
             );
             if (meResponse.statusCode == 200) {
@@ -402,7 +401,7 @@ class AuthService extends BaseService {
   ) async {
     try {
       final response = await post(
-        '/mobile/v1/register',
+        AppConstants.authRegister,
         data: {
           'email': email,
           'first_name': firstName,
@@ -426,7 +425,7 @@ class AuthService extends BaseService {
     try {
       logger.d('registerVendor payload: ${vendorForm.toJson()}');
       final response = await post(
-        '/mobile/v1/vendor/register',
+        AppConstants.authRegisterVendor,
         data: vendorForm.toJson(),
       );
       return RegisterResponse.fromJson(response.data as Map<String, dynamic>);
@@ -446,7 +445,7 @@ class AuthService extends BaseService {
     required String token,
   }) async {
     try {
-      await post('/custom/v1/delete-account', token: token);
+      await post(AppConstants.authDeleteAccount, token: token);
       return true;
     } on DioException catch (e) {
       throw ErrorHandler.handleDioError(e);
